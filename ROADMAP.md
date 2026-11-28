@@ -36,7 +36,7 @@ All core logic and the main UI are implemented and functional. Prebuilt binaries
 - [x] HTML5 Parsing (Gumbo with CSS selector engine)
 - [x] Download Manager (multi-threaded, cancellation, binary caching of covers)
 - [x] Async Browsing UI (non-blocking fetches with progress)
-- [ ] Advanced Online Source Features (filtering, search categories) — filter contract shipped: optional `getFilterList()` + filtered-search overloads on the source API, backward-compatible with existing extensions and contract-tested; remaining: filter UI sheet in Browse and filter adoption in the JS extension templates
+- [x] Advanced Online Source Features (filtering) — full pipeline shipped: optional `getFilterList()` + filtered-search overloads on the source API (backward-compatible, contract-tested), the Filters sheet in Browse (works with or without a query), and filters in the WeebCentral, HiperDex and MangaDex extensions plus search-pagination fixes in all three. Webtoons and the Madara-based sites (Toonily, ManhuaUS) were audited live and have no server-side filters their search honors — they intentionally show none. MangaDex genre-tag filters remain possible (needs the tags API) if wanted later
 - [x] Batch extension install / update flow ("Install All" / "Update All" in the extension manager, sequential installs with a single summary)
 
 ## 🚧 Phase 4: Advanced Features & Deployment
