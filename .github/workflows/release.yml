@@ -128,6 +128,19 @@ jobs:
           Remove-Item build/Release/resources/qtwebengine_devtools_resources.pak -ErrorAction SilentlyContinue
           Remove-Item -Recurse -Force -ErrorAction SilentlyContinue build/Release/qmltooling
 
+          # Per-user installer (double-click -> install -> shortcuts -> launch,
+          # no admin prompt). Inno Setup is preinstalled on the runner image;
+          # choco is the fallback.
+          $iscc = @("C:\Program Files (x86)\Inno Setup 6\ISCC.exe",
+                    "C:\Program Files\Inno Setup 6\ISCC.exe") |
+              Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) {
+              choco install innosetup -y --no-progress
+              $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          }
+          & $iscc /DVERSION=${{ github.ref_name }} packaging/windows/mihonqt.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
           # Compress full portable archive with all DLLs and plugins
           Compress-Archive -Path build/Release/* -DestinationPath MihonQT-windows-x64-${{ github.ref_name }}.zip
 
@@ -274,8 +287,8 @@ jobs:
         with:
           fail_on_unmatched_files: false
           files: |
-            MihonQT-windows-x64.exe
             MihonQT-windows-*.zip
+            MihonQT-Setup-*.exe
             MihonQT-linux-x86_64
             MihonQT-linux-*.AppImage
             MihonQT-linux-*.deb
