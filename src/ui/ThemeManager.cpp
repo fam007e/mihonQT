@@ -312,12 +312,18 @@ void ThemeManager::setNativeStyle(const QString& styleKey)
 // Some widget styles (notably Kvantum themes with popup translucency) leave
 // popup surfaces without an opaque background: combobox dropdown containers
 // AND context menus render against whatever happens to be behind them —
-// observed as a fully black menu under a light native style. A stylesheet
-// can't fix that here: any non-empty application stylesheet makes Qt wrap
-// every widget in QStyleSheetStyle, which would defeat the native style
-// entirely. A QProxyStyle can instead rebuild the affected popups' palettes
-// from the application palette while forwarding everything else to the real
-// style untouched.
+// observed as a fully black menu under a light native style. And some style
+// engines paint menus with their OWN theme colors, ignoring the application
+// palette entirely (palette-based fixes then only make the text mismatch the
+// painted background).
+//
+// Two different cures, applied per popup class in polish():
+//  - QComboBoxPrivateContainer: adopt the opaque application palette (worked
+//    in practice — the engine respects the palette for plain containers).
+//  - QMenu: the style engine ignores the palette for menus, so the menu gets
+//    its own stylesheet built from the application palette. A per-widget
+//    stylesheet overrides the engine's menu painting completely while only
+//    affecting that menu, and still tracks the desktop look.
 class PopupOpacityProxyStyle : public QProxyStyle
 {
 public:
@@ -326,10 +332,26 @@ public:
     void polish(QWidget *widget) override
     {
         QProxyStyle::polish(widget);
-        const bool isTranslucentPopup =
-            qstrcmp(widget->metaObject()->className(), "QComboBoxPrivateContainer") == 0
-            || qobject_cast<QMenu *>(widget) != nullptr;
-        if (!isTranslucentPopup)
+
+        if (QMenu *menu = qobject_cast<QMenu *>(widget)) {
+            const QPalette &app = QApplication::palette();
+            menu->setAttribute(Qt::WA_TranslucentBackground, false);
+            menu->setStyleSheet(QStringLiteral(
+                "QMenu { background-color: %1; color: %2;"
+                "  border: 1px solid %3; padding: 4px 2px; }"
+                "QMenu::item { background: transparent; color: %2; padding: 5px 24px; }"
+                "QMenu::item:selected { background-color: %4; color: %5; }"
+                "QMenu::separator { height: 1px; background: %3; margin: 4px 10px; }"
+                "QMenu::icon { margin-left: 6px; }")
+                .arg(app.color(QPalette::Window).name(),
+                     app.color(QPalette::WindowText).name(),
+                     app.color(QPalette::Mid).name(),
+                     app.color(QPalette::Highlight).name(),
+                     app.color(QPalette::HighlightedText).name()));
+            return;
+        }
+
+        if (qstrcmp(widget->metaObject()->className(), "QComboBoxPrivateContainer") != 0)
             return;
         widget->setAttribute(Qt::WA_TranslucentBackground, false);
         widget->setAutoFillBackground(true);
@@ -339,7 +361,7 @@ public:
         // turned menus solid black. The correct source of truth is the
         // application palette: under a native style it IS the desktop's
         // palette, the same colors every other native menu uses. Adopt it,
-        // fully opaque, for every role a menu paints with.
+        // fully opaque, for every role a container paints with.
         QPalette pal = widget->palette();
         const QPalette &app = QApplication::palette();
         const auto opaque = [](const QColor &c) { QColor o = c; o.setAlpha(255); return o; };
