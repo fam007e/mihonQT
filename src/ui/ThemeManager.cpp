@@ -3,6 +3,7 @@
 #include <QDebug>
 #include <QProxyStyle>
 #include <QMenu>
+#include <QListView>
 #include <QStyle>
 #include <QStyleFactory>
 #include <QWidget>
@@ -375,14 +376,27 @@ public:
             return;
         }
 
-        // Combobox dropdown: give the container and the internal item view an
-        // OPAQUE background + text color only. NO ::item rules — the engine's
-        // own delegate draws items fine once the surface is opaque (Kvantum's
-        // hover/selection are correct in other Qt apps); QSS ::item metrics
-        // fight the engine's delegate and double-paint text across rows
-        // ("Kvantum Dark" text drawn on top of the hovered "Kvantum" row).
-        // The opaque base is what kills the hover-trail artifacts: with a
-        // filled background, each damage-rect repaint erases the previous one.
+        // Combobox dropdown under Kvantum-family styles: Kvantum paints its own
+        // popup layer ON TOP of any styled surface (white sheet + border
+        // behind, item text drawn twice), so no stylesheet or palette can
+        // win — the only clean dropdown is one Kvantum never touches. Hand
+        // the whole popup subtree (container + internal item view) to Fusion:
+        // a plain palette-driven style that draws ONE opaque dropdown.
+        const QString activeStyle = qApp->style()
+            ? qApp->style()->objectName() : QString();
+        if (activeStyle.contains("kvantum", Qt::CaseInsensitive)) {
+            QStyle *fusion = QStyleFactory::create("Fusion");
+            popup->setStyle(fusion);
+            if (QListView *view = popup->findChild<QListView *>())
+                view->setStyle(fusion);
+            return;
+        }
+
+        // Other styles: the engine respects the app palette, so a minimal
+        // opaque background + text color on the container and the internal
+        // list view is enough. NO ::item rules — the engine's own delegate
+        // draws items fine once the surface is opaque; QSS ::item metrics
+        // fight the engine's delegate and double-paint text across rows.
         popup->setStyleSheet(QStringLiteral(
             "QComboBoxPrivateContainer { background-color: %1; border: 1px solid %3; }"
             "QListView { background-color: %1; color: %2; border: none; outline: none; }")
@@ -391,11 +405,13 @@ public:
 
     void unpolish(QWidget *widget) override
     {
-        // Clear the marker (a style switch re-applies on next polish). The
-        // applied stylesheet is deliberately left in place: clearing it here
-        // would re-trigger polish cycles; under the Material look the global
-        // stylesheet governs anyway and the stale rules only affect popups.
-        widget->setProperty("mihonqtNativePopupStyled", QVariant());
+        // Clear the marker only for menus (transient, recreated per use) so a
+        // style switch re-applies their stylesheet. Combo popups keep theirs:
+        // under Kvantum they now carry a per-widget Fusion style that must
+        // persist, and clearing the marker here would re-enter the polish ->
+        // setStyle cycle on every re-polish.
+        if (QMenu *menu = qobject_cast<QMenu *>(widget))
+            menu->setProperty("mihonqtNativePopupStyled", QVariant());
         QProxyStyle::unpolish(widget);
     }
 };
