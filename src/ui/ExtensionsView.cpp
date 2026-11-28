@@ -1,4 +1,5 @@
 #include "ExtensionsView.h"
+#include "ThemeManager.h"
 #include <QHBoxLayout>
 #include <QScrollArea>
 #include <QIcon>
@@ -18,6 +19,9 @@ ExtensionsView::ExtensionsView(QWidget *parent)
 {
     setupUi();
     connect(&m_extensionManager, &ExtensionManager::availableExtensionsChanged, this, &ExtensionsView::refreshList);
+    // Rows read tokens at build time; rebuild them when the theme (or the
+    // derived palette of a native widget style) changes.
+    connect(&ThemeManager::instance(), &ThemeManager::themeChanged, this, &ExtensionsView::refreshList);
 }
 
 void ExtensionsView::setupUi()
@@ -33,7 +37,8 @@ void ExtensionsView::setupUi()
     header->addWidget(backBtn);
 
     QLabel *title = new QLabel("Extensions", this);
-    title->setStyleSheet("font-size: 24px; font-weight: bold; color: #ECEFF4;");
+    title->setStyleSheet(QStringLiteral("font-size: 24px; font-weight: bold; color: %1;")
+                       .arg(ThemeManager::instance().colors().onBackground.name()));
     header->addWidget(title);
     header->addStretch();
 
@@ -46,7 +51,11 @@ void ExtensionsView::setupUi()
     // Search bar
     m_searchEdit = new QLineEdit(this);
     m_searchEdit->setPlaceholderText("Search extensions...");
-    m_searchEdit->setStyleSheet("background-color: #2E3440; border: 1px solid #4C566A; padding: 10px; color: #ECEFF4;");
+    m_searchEdit->setStyleSheet(QStringLiteral(
+        "background-color: %1; border: 1px solid %2; padding: 10px; color: %3;")
+        .arg(ThemeManager::instance().colors().surfaceContainerHigh.name(),
+             ThemeManager::instance().colors().outlineVariant.name(),
+             ThemeManager::instance().colors().onSurface.name()));
     connect(m_searchEdit, &QLineEdit::textChanged, this, &ExtensionsView::refreshList);
     layout->addWidget(m_searchEdit);
 
@@ -61,7 +70,8 @@ void ExtensionsView::setupUi()
     contentLayout->setAlignment(Qt::AlignTop);
 
     QLabel *availableHeader = new QLabel("Available Extensions", this);
-    availableHeader->setStyleSheet("font-size: 16px; font-weight: bold; color: #88C0D0; margin-top: 10px;");
+    availableHeader->setStyleSheet(QStringLiteral("font-size: 16px; font-weight: bold; color: %1; margin-top: 10px;")
+        .arg(ThemeManager::instance().colors().primary.name()));
     contentLayout->addWidget(availableHeader);
 
     m_availableList = new QListWidget(this);
@@ -98,14 +108,17 @@ void ExtensionsView::refreshList()
         QLabel *icon = new QLabel();
         // Here you'd fetch the icon if missing, but let's just use a placeholder for now
         icon->setFixedSize(48, 48);
-        icon->setStyleSheet("background-color: #3B4252; border-radius: 4px;");
+        icon->setStyleSheet(QStringLiteral("background-color: %1; border-radius: 4px;")
+            .arg(ThemeManager::instance().colors().surfaceContainerHigh.name()));
 
         QVBoxLayout *v = new QVBoxLayout();
         v->setSpacing(2);
         QLabel *name = new QLabel(ext.name);
-        name->setStyleSheet("font-weight: bold; color: #ECEFF4;");
+        name->setStyleSheet(QStringLiteral("font-weight: bold; color: %1;")
+            .arg(ThemeManager::instance().colors().onSurface.name()));
         QLabel *info = new QLabel(QString("%1 • %2").arg(ext.pkg).arg(ext.lang));
-        info->setStyleSheet("color: #D8DEE9; font-size: 11px;");
+        info->setStyleSheet(QStringLiteral("color: %1; font-size: 11px;")
+            .arg(ThemeManager::instance().colors().onSurfaceVariant.name()));
         v->addWidget(name);
         v->addWidget(info);
 

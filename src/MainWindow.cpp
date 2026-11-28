@@ -348,19 +348,23 @@ void MainWindow::setupUi()
         applyMaterialTheme(ThemeManager::Dracula);
     });
 
-    // Restore the persisted widget-style choice (Material by default), then
-    // apply the default theme (Mihon Default, matching the Android app). In a
-    // native widget style the theme palette is not used, see ThemeManager.h.
-    ThemeManager::instance().loadSavedStyle();
-    ThemeManager::instance().applyTheme(ThemeManager::MihonDefault);
-
     // Re-style every UiUtils-styled list when the theme changes (views
-    // capture token colors at construction time otherwise).
+    // capture token colors at construction time otherwise). Registered
+    // BEFORE the initial applyTheme below: under a native widget style that
+    // call derives tokens from the desktop palette and emits themeChanged —
+    // missing this emission left lists with the seeded dark tokens (light
+    // text) over a light native background.
     connect(&ThemeManager::instance(), &ThemeManager::themeChanged, this, [this](ThemeManager::Theme) {
         const QList<QListWidget*> lists = findChildren<QListWidget*>();
         for (QListWidget *lw : lists)
             UiUtils::applyListWidgetStyle(lw);
     });
+
+    // Restore the persisted widget-style choice (Material by default), then
+    // apply the default theme (Mihon Default, matching the Android app). In a
+    // native widget style the theme palette is not used, see ThemeManager.h.
+    ThemeManager::instance().loadSavedStyle();
+    ThemeManager::instance().applyTheme(ThemeManager::MihonDefault);
 
     // Global keyboard: Esc navigates back (see eventFilter)
     qApp->installEventFilter(this);

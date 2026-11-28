@@ -1,5 +1,6 @@
 #include "ExtensionManagerView.h"
 #include "../source/ExtensionRepoManager.h"
+#include "ThemeManager.h"
 #include "UiUtils.h"
 #include <QHBoxLayout>
 #include <QLabel>
@@ -24,6 +25,11 @@ ExtensionManagerView::ExtensionManagerView(QWidget *parent)
     setupUi();
     refreshAvailableExtensions();
 
+    // Rows, title and inputs read tokens at build time; rebuild on theme
+    // changes (including the palette-derived tokens of a native style).
+    connect(&ThemeManager::instance(), &ThemeManager::themeChanged,
+            this, &ExtensionManagerView::refreshAvailableExtensions);
+
     // Re-render the list when anything installs/updates so the entry flips
     // to "installed" (and clears a stale "update available") immediately.
     // Suppressed while a batch runs — the batch refreshes once at the end.
@@ -38,17 +44,24 @@ void ExtensionManagerView::setupUi()
     QVBoxLayout *layout = new QVBoxLayout(this);
     
     QLabel *titleLabel = new QLabel("Extensions", this);
-    titleLabel->setStyleSheet("font-size: 20px; font-weight: bold; color: #ECEFF4; padding: 10px;");
+    titleLabel->setStyleSheet(QStringLiteral("font-size: 20px; font-weight: bold; color: %1; padding: 10px;")
+        .arg(ThemeManager::instance().colors().onBackground.name()));
     layout->addWidget(titleLabel);
 
     // Repo management
     QHBoxLayout *repoLayout = new QHBoxLayout();
     m_repoUrlEdit = new QLineEdit(this);
     m_repoUrlEdit->setPlaceholderText("Enter repository URL...");
-    m_repoUrlEdit->setStyleSheet("padding: 8px; background-color: #3B4252; color: white; border-radius: 4px;");
+    m_repoUrlEdit->setStyleSheet(QStringLiteral(
+        "padding: 8px; background-color: %1; color: %2; border-radius: 4px;")
+        .arg(ThemeManager::instance().colors().surfaceContainerHigh.name(),
+             ThemeManager::instance().colors().onSurface.name()));
     
     QPushButton *addRepoBtn = new QPushButton("Add Repo", this);
-    addRepoBtn->setStyleSheet("padding: 8px 15px; background-color: #88C0D0; color: #2E3440; font-weight: bold; border-radius: 4px;");
+    addRepoBtn->setStyleSheet(QStringLiteral(
+        "padding: 8px 15px; background-color: %1; color: %2; font-weight: bold; border-radius: 4px;")
+        .arg(ThemeManager::instance().colors().primary.name(),
+             ThemeManager::instance().colors().onPrimary.name()));
     connect(addRepoBtn, &QPushButton::clicked, this, &ExtensionManagerView::onAddRepoClicked);
 
     repoLayout->addWidget(m_repoUrlEdit);
@@ -280,7 +293,8 @@ void ExtensionManagerView::refreshAvailableExtensions()
                     nameFont.setWeight(QFont::Medium);
                     nameLabel->setFont(nameFont);
                     if (isTrusted) {
-                        nameLabel->setStyleSheet("color: #A3BE8C;"); // greenish for trusted
+                        nameLabel->setStyleSheet(QStringLiteral("color: %1;") // accent marks a trusted extension
+                    .arg(ThemeManager::instance().colors().primary.name()));
                     }
                     QPushButton *trustBtn = new QPushButton(isTrusted ? "Untrust" : "Trust", row);
                     trustBtn->setCursor(Qt::PointingHandCursor);
