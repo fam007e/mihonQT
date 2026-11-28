@@ -29,6 +29,7 @@ private slots:
     void onSearchTriggered();
     void onPopularClicked();
     void onLatestClicked();
+    void onFiltersClicked();
     void onOpenSiteWebView();
     void onMangaFetchFinished();
 
@@ -43,6 +44,13 @@ private:
 
     void setupUi();
     void restyle();
+    // Advanced source filters (Mihon parity). m_filterDescriptors is the
+    // source's getFilterList() output; m_filterState mirrors it entry-for-
+    // entry, adding a "value" field per entry — that array is what the
+    // filtered search overload receives.
+    void loadFilterDescriptors();
+    void rebuildFilterButton();
+    bool filtersChanged() const;
 
     SourceBase *m_source = nullptr;
 
@@ -50,11 +58,15 @@ private:
     QLineEdit *m_searchEdit;
     QPushButton *m_popularBtn;
     QPushButton *m_latestBtn;
+    QPushButton *m_filterBtn = nullptr;
     QPushButton *m_siteWebViewBtn;
     QProgressBar *m_progressBar;
     QLabel *m_statusLabel;
     MangaListView *m_mangaListView;
     QFutureWatcher<QList<Manga>> m_watcher;
+
+    QVariantList m_filterDescriptors;
+    QVariantList m_filterState;
 
     Mode m_mode = Mode::Popular;
     QString m_currentQuery;
