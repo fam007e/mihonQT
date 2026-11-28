@@ -76,7 +76,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: C:\vcpkg-binary-cache
-          key: vcpkg-bin-windows-x64-${{ hashFiles('vcpkg.json') }}
+          key: vcpkg-bin-windows-x64-release-${{ hashFiles('vcpkg.json') }}
 
       - name: Windows - Build
         if: matrix.os == 'windows-latest'
@@ -84,7 +84,8 @@ jobs:
         run: |
           cmake -B build -S . `
             -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" `
-            -DVCPKG_TARGET_TRIPLET=x64-windows `
+            -DVCPKG_TARGET_TRIPLET=x64-windows-release `
+            -DVCPKG_OVERLAY_TRIPLETS="${{ github.workspace }}/cmake/triplets" `
             -DCMAKE_PREFIX_PATH="$env:Qt6_DIR" `
             -DANILIST_CLIENT_ID="${{ secrets.ANILIST_CLIENT_ID }}" `
             -DMAL_CLIENT_ID="${{ secrets.MAL_CLIENT_ID }}"
