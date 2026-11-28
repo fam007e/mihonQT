@@ -107,8 +107,7 @@ void HistoryView::refreshHistory()
     for (int i = 0; i < m_entries.size(); ++i) {
         const HistoryEntry& entry = m_entries[i];
 
-        QDateTime dt = QDateTime::fromSecsSinceEpoch(entry.lastRead);
-        QString timeStr = dt.toString("MMM d, hh:mm AP");
+        QString timeStr = UiUtils::formatTimestamp(entry.lastRead);
 
         QString text = QString("%1\n%2 • %3")
             .arg(entry.mangaTitle)

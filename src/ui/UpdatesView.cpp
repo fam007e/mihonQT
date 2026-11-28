@@ -74,8 +74,7 @@ void UpdatesView::refreshUpdates()
     for (int i = 0; i < m_entries.size(); ++i) {
         const UpdateEntry& entry = m_entries[i];
 
-        QDateTime dt = QDateTime::fromSecsSinceEpoch(entry.dateFetch);
-        QString timeStr = dt.toString("MMM d, hh:mm AP");
+        QString timeStr = UiUtils::formatTimestamp(entry.dateFetch);
 
         QString readStatus = entry.read ? "✓" : "•"; // flawfinder: ignore
         QString text = QString("%1 %2\n%3 • %4")

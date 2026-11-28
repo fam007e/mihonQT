@@ -71,10 +71,8 @@ private:
     QCheckBox *m_pureBlackCheckBox;
 
     // Display widgets
-    QComboBox *m_appLanguageComboBox;
     QComboBox *m_dateFormatComboBox;
     QCheckBox *m_relativeTimeCheckBox;
-    QCheckBox *m_imagesInDescriptionCheckBox;
 
     // Library widgets
     QComboBox *m_updateIntervalComboBox;
