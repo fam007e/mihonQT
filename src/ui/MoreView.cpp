@@ -1,5 +1,6 @@
 #include "MoreView.h"
 #include "../config/PreferenceManager.h"
+#include "../util/UpdateChecker.h"
 #include "ThemeManager.h"
 #include <QCheckBox>
 #include <QDesktopServices>
@@ -109,6 +110,8 @@ void MoreView::setupUi() {
 
   addActionItem(":/icons/settings.svg", "Settings", "",
                 [this]() { emit settingsRequested(); });
+  addActionItem(":/icons/refresh.svg", "Check for updates", "",
+                [this]() { UpdateChecker::checkForUpdates(this, /*silent=*/false); });
   addActionItem(":/icons/about.svg", "About", "",
                 [this]() { emit aboutRequested(); });
   addActionItem(":/icons/help.svg", "Help", "",

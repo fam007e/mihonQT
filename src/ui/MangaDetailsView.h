@@ -27,11 +27,19 @@ public:
     // Re-reads chapters from the database (call after the reader updates
     // read state/progress so the list reflects it immediately).
     void refreshChapters();
+    long currentMangaId() const { return m_manga.id(); }
+    // Refresh-from-source state shown on the chapter header. The fetch itself
+    // runs in MainWindow (it owns SourceManager); beginChaptersRefresh() is
+    // called when the fetch starts and endChaptersRefresh() when the sync is
+    // done. newChapters < 0 means the source returned nothing.
+    void beginChaptersRefresh();
+    void endChaptersRefresh(int newChapters);
 
 signals:
     void chapterSelected(const Manga& manga, const Chapter& chapter);
     void libraryStatusChanged(); // Signal when added/removed from library
     void backRequested();
+    void chaptersRefreshRequested(const Manga& manga);
 
 protected:
     void mousePressEvent(QMouseEvent *event) override;
@@ -85,6 +93,7 @@ private:
     QPushButton *m_openWebViewButton;
 
     // Chapter section
+    QPushButton *m_refreshButton = nullptr;
     QPushButton *m_sortButton;
     QPushButton *m_filterButton;
     QWidget *m_chapterListContainer;

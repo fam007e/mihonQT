@@ -29,11 +29,18 @@ cmake --build build -j$(nproc)
   next left), with cover offset, wide-page detection, and a per-chapter
   memory: close mid-chapter and reopening resumes in double-page. Webtoon
   (long strip) stays single-column.
+- **Reader color filters & presets** — Grayscale / Invert / Warm page
+  filters, one-tap presets (Day, Dim, Night, Sepia), custom brightness,
+  `F11` fullscreen while reading
+- **Mihon Android backup restore** — import `.tachibk` backups: favorites,
+  read state, bookmarks, saved page, history and categories merge in
+- **Advanced source filters** — the Filters chip in Browse shapes searches
+  and the listing itself (WeebCentral, HiperDex, MangaDex ship filters)
 - **Native widget style support** — run the app with your desktop's own Qt
   style (Breeze, Oxygen, Kvantum, Fusion, System default) or the built-in
   Material look
 - **JavaScript extensions** — full HTML5 parsing with CSS selectors, running
-  off the UI thread
+  off the UI thread; repository browsing with Install All / Update All
 - **Mihon Android theming** — the same Material 3 palettes, plus AMOLED
 - **Library management** — categories, unread/download badges, filters,
   download queue, reading history

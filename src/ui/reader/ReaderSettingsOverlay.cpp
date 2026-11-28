@@ -88,6 +88,40 @@ void ReaderSettingsOverlay::setupUi()
     layout->addWidget(brightnessLabel);
     layout->addWidget(m_brightnessSlider);
 
+    // Color filter (Mihon's grayscale/invert plus a paper-like warm tint)
+    QLabel *colorFilterLabel = new QLabel("Color Filter", this);
+    m_colorFilterCombo = new QComboBox(this);
+    m_colorFilterCombo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    m_colorFilterCombo->setFixedHeight(36);
+    m_colorFilterCombo->addItem("None", 0);
+    m_colorFilterCombo->addItem("Grayscale", 1);
+    m_colorFilterCombo->addItem("Invert", 2);
+    m_colorFilterCombo->addItem("Warm", 3);
+    connect(m_colorFilterCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this](int index) {
+        emit colorFilterChanged(m_colorFilterCombo->itemData(index).toInt());
+    });
+    layout->addWidget(colorFilterLabel);
+    layout->addWidget(m_colorFilterCombo);
+
+    // Presets: one-tap brightness + filter combinations
+    QLabel *presetsLabel = new QLabel("Presets", this);
+    QHBoxLayout *presetsRow = new QHBoxLayout();
+    auto presetButton = [this, presetsRow](const QString& label, int brightness, int filter) {
+        QPushButton *btn = new QPushButton(label, this);
+        btn->setObjectName("overlayPresetBtn");
+        btn->setCursor(Qt::PointingHandCursor);
+        connect(btn, &QPushButton::clicked, this, [this, brightness, filter]() {
+            emit presetSelected(brightness, filter);
+        });
+        presetsRow->addWidget(btn);
+    };
+    presetButton("Day", 100, 0);
+    presetButton("Dim", 70, 0);
+    presetButton("Night", 40, 2);
+    presetButton("Sepia", 85, 3);
+    layout->addWidget(presetsLabel);
+    layout->addLayout(presetsRow);
+
     // Double Page Options
     m_firstPageCoverCheck = new QCheckBox("First page is cover", this);
     connect(m_firstPageCoverCheck, &QCheckBox::toggled, this, &ReaderSettingsOverlay::firstPageCoverChanged);
@@ -156,7 +190,10 @@ void ReaderSettingsOverlay::restyle()
         "   height: 16px;"
         "   margin: -5px 0;"
         "   border-radius: 8px;"
-        "}")
+        "}"
+        "#overlayPresetBtn { background-color: %8; color: %3; padding: 6px 12px;"
+        "  border-radius: 16px; border: none; font-weight: 600; font-size: 12px; }"
+        "#overlayPresetBtn:hover { background-color: %9; }")
         .arg(c.surfaceContainerHigh.name(),              // %1
              ThemeManager::rgba(c.outlineVariant, 0.4f),  // %2
              c.onSurface.name(),                         // %3
@@ -220,4 +257,14 @@ void ReaderSettingsOverlay::setAutoWideDetect(bool enabled)
         m_autoWideDetectCheck->setChecked(enabled);
         m_autoWideDetectCheck->blockSignals(false);
     }
+}
+
+void ReaderSettingsOverlay::setCurrentColorFilter(int filter)
+{
+    if (!m_colorFilterCombo) return;
+    const int index = m_colorFilterCombo->findData(filter);
+    if (index < 0) return;
+    m_colorFilterCombo->blockSignals(true);
+    m_colorFilterCombo->setCurrentIndex(index);
+    m_colorFilterCombo->blockSignals(false);
 }

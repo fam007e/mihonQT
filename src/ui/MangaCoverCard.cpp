@@ -28,11 +28,12 @@ static QPixmap roundedCover(const QPixmap& src, int w, int h, int radius)
 }
 
 MangaCoverCard::MangaCoverCard(const Manga& manga, int unreadCount, int downloadCount,
-                               const QString& languageBadge, QWidget *parent)
+                               const QString& languageBadge, int totalChapters, QWidget *parent)
     : QFrame(parent)
     , m_manga(manga)
     , m_unreadCount(unreadCount)
     , m_downloadCount(downloadCount)
+    , m_totalChapters(totalChapters)
     , m_languageBadge(languageBadge)
 {
     setupUi();
@@ -92,27 +93,29 @@ void MangaCoverCard::restyle()
 {
     const M3Colors& c = ThemeManager::instance().colors();
 
-    // Badges: unread = secondary, downloads = tertiary (Mihon LibraryBadges.kt)
+    // Badges: unread = secondary, downloads = tertiary (Mihon LibraryBadges.kt),
+    // plus a muted "Caught up" chip when every chapter is read — so a fully
+    // read manga is distinguishable from one whose chapters never synced.
     QString badgeQss = QStringLiteral(
         "QLabel { border-radius: 4px; font-size: 10px; font-weight: 600; padding: 2px 5px; }");
-    if (m_downloadCount > 0 && m_unreadCount > 0) {
-        // Two chips side by side: draw as colored text spans
-        m_badgeStartLabel->setText(QStringLiteral(
-            "<span style=\"background-color:%1; color:%2;\">&nbsp;%3&nbsp;</span>"
-            "<span style=\"background-color:%4; color:%5;\">&nbsp;%6&nbsp;</span>")
-            .arg(c.tertiary.name(), c.onTertiary.name(), QString::number(m_downloadCount),
-                 c.secondary.name(), c.onSecondary.name(), QString::number(m_unreadCount)));
+
+    QStringList chips;
+    if (m_downloadCount > 0)
+        chips << QStringLiteral(
+            "<span style=\"background-color:%1; color:%2;\">&nbsp;%3&nbsp;</span>")
+            .arg(c.tertiary.name(), c.onTertiary.name(), QString::number(m_downloadCount));
+    if (m_unreadCount > 0)
+        chips << QStringLiteral(
+            "<span style=\"background-color:%1; color:%2;\">&nbsp;%3&nbsp;</span>")
+            .arg(c.secondary.name(), c.onSecondary.name(), QString::number(m_unreadCount));
+    else if (m_totalChapters > 0)
+        chips << QStringLiteral(
+            "<span style=\"background-color:%1; color:%2;\">&nbsp;Caught up&nbsp;</span>")
+            .arg(c.surfaceVariant.name(), c.onSurfaceVariant.name());
+
+    if (!chips.isEmpty()) {
+        m_badgeStartLabel->setText(chips.join(QString()));
         m_badgeStartLabel->setStyleSheet(badgeQss + "QLabel { background: transparent; }");
-    } else if (m_unreadCount > 0) {
-        m_badgeStartLabel->setText(QString::number(m_unreadCount));
-        m_badgeStartLabel->setStyleSheet(badgeQss +
-            QStringLiteral("QLabel { background-color: %1; color: %2; }")
-                .arg(c.secondary.name(), c.onSecondary.name()));
-    } else if (m_downloadCount > 0) {
-        m_badgeStartLabel->setText(QString::number(m_downloadCount));
-        m_badgeStartLabel->setStyleSheet(badgeQss +
-            QStringLiteral("QLabel { background-color: %1; color: %2; }")
-                .arg(c.tertiary.name(), c.onTertiary.name()));
     }
     m_badgeStartLabel->adjustSize();
 
@@ -235,8 +238,14 @@ void MangaCoverCard::setCoverImage(const QPixmap& pixmap)
 
 void MangaCoverCard::mousePressEvent(QMouseEvent *event)
 {
-    if (event->button() == Qt::LeftButton)
+    if (event->button() == Qt::LeftButton) {
+        // The receiver may synchronously rebuild the grid and delete this
+        // card (click -> onMangaSelected -> refreshLibrary) — do not touch
+        // members or the base class afterwards.
         emit clicked(m_manga);
+        event->accept();
+        return;
+    }
     QFrame::mousePressEvent(event);
 }
 

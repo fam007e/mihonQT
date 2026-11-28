@@ -51,7 +51,9 @@ static bool safeBool(const QJSValue& obj, const char* key) {
 
 static float safeFloat(const QJSValue& obj, const char* key) {
     QJSValue v = obj.property(key);
-    return v.isUndefined() ? 0.0f : static_cast<float>(v.toNumber());
+    if (v.isUndefined() || v.isNull()) return 0.0f;
+    double num = v.toNumber();
+    return qIsNaN(num) ? -1.0f : static_cast<float>(num);
 }
 
 // Extract a manga list from a QJSValue array, fully copying all strings/numbers
@@ -196,7 +198,7 @@ QString JavascriptSource::lang() const { return m_lang; }
 QString JavascriptSource::baseUrl() const { return m_baseUrl; }
 bool JavascriptSource::supportsLatest() const { return m_supportsLatest; }
 
-QJSValue JavascriptSource::callJsMethod(QJSEngine& engine, const QString& functionName, const QJSValueList& args)
+QJSValue JavascriptSource::callJsMethod(QJSEngine& engine, const QString& functionName, const QJSValueList& args, bool optional)
 {
     // All helper objects are parented to the engine so they get destroyed with it
     ConsoleWrapper *consoleWrapper = new ConsoleWrapper(&engine);
@@ -225,7 +227,8 @@ QJSValue JavascriptSource::callJsMethod(QJSEngine& engine, const QString& functi
 
     QJSValue function = sourceObj.property(functionName);
     if (!function.isCallable()) {
-        qCritical() << "JavaScript function '" << functionName << "' not found or not callable in script.";
+        if (!optional)
+            qCritical() << "JavaScript function '" << functionName << "' not found or not callable in script.";
         return QJSValue();
     }
 
@@ -235,6 +238,11 @@ QJSValue JavascriptSource::callJsMethod(QJSEngine& engine, const QString& functi
                     << "at line" << result.property("lineNumber").toInt();
     }
     return result;
+}
+
+QJSValue JavascriptSource::callJsMethodOptional(QJSEngine& engine, const QString& functionName, const QJSValueList& args)
+{
+    return callJsMethod(engine, functionName, args, /*optional=*/true);
 }
 
 QList<Manga> JavascriptSource::getPopularManga(int page)
@@ -268,6 +276,33 @@ QList<Manga> JavascriptSource::getSearchManga(const QString& query, int page)
     QJSEngine engine;
     QJSValueList args;
     args << QJSValue(query) << QJSValue(page);
+    QJSValue jsResult = callJsMethod(engine, "getSearchManga", args);
+    QList<Manga> list = extractMangaList(jsResult, this->id());
+    jsResult = QJSValue();
+    engine.collectGarbage();
+    return list;
+}
+
+// Optional advanced-filter contract: extensions define getFilterList() and
+// accept a third `filters` argument on getSearchManga (see SourceBase).
+QVariantList JavascriptSource::getFilterList()
+{
+    QJSEngine engine;
+    QJSValue jsResult = callJsMethodOptional(engine, "getFilterList");
+    QVariantList filters;
+    if (jsResult.isArray())
+        filters = jsResult.toVariant().toList();
+    jsResult = QJSValue();
+    engine.collectGarbage();
+    return filters;
+}
+
+QList<Manga> JavascriptSource::getSearchManga(const QString& query, int page,
+                                              const QVariantList& filterState)
+{
+    QJSEngine engine;
+    QJSValueList args;
+    args << QJSValue(query) << QJSValue(page) << engine.toScriptValue(filterState);
     QJSValue jsResult = callJsMethod(engine, "getSearchManga", args);
     QList<Manga> list = extractMangaList(jsResult, this->id());
     jsResult = QJSValue();

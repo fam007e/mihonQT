@@ -286,29 +286,31 @@ void SettingsView::createAppearancePage() {
   QGroupBox *displayGroup = new QGroupBox("Display", this);
   QVBoxLayout *displayLayout = new QVBoxLayout(displayGroup);
 
-  QLabel *langLabel = new QLabel("App Language:", this);
-  m_appLanguageComboBox = new QComboBox(this);
-  m_appLanguageComboBox->addItem("English");
-  m_appLanguageComboBox->addItem("System Default");
-
   QLabel *dateLabel = new QLabel("Date Format:", this);
   m_dateFormatComboBox = new QComboBox(this);
-  m_dateFormatComboBox->addItem("MM/dd/yy");
-  m_dateFormatComboBox->addItem("dd/MM/yy");
-  m_dateFormatComboBox->addItem("yyyy-MM-dd");
+  m_dateFormatComboBox->addItem("MMM d, hh:mm AP", "MMM d, hh:mm AP");
+  m_dateFormatComboBox->addItem("MM/dd/yy hh:mm AP", "MM/dd/yy hh:mm AP");
+  m_dateFormatComboBox->addItem("dd/MM/yy hh:mm AP", "dd/MM/yy hh:mm AP");
+  m_dateFormatComboBox->addItem("yyyy-MM-dd hh:mm", "yyyy-MM-dd hh:mm");
+  const int dateIdx = m_dateFormatComboBox->findData(
+      PreferenceManager::instance().value("display/dateFormat", "MMM d, hh:mm AP").toString());
+  m_dateFormatComboBox->setCurrentIndex(dateIdx < 0 ? 0 : dateIdx);
+  connect(m_dateFormatComboBox, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
+          [this](int index) {
+            PreferenceManager::instance().setValue(
+                "display/dateFormat", m_dateFormatComboBox->itemData(index).toString());
+          });
 
   m_relativeTimeCheckBox = new QCheckBox("Relative Time", this);
-  m_relativeTimeCheckBox->setChecked(true);
+  m_relativeTimeCheckBox->setChecked(
+      PreferenceManager::instance().value("display/relativeTime", true).toBool());
+  connect(m_relativeTimeCheckBox, &QCheckBox::toggled, this, [](bool on) {
+    PreferenceManager::instance().setValue("display/relativeTime", on);
+  });
 
-  m_imagesInDescriptionCheckBox = new QCheckBox("Images in Description", this);
-  m_imagesInDescriptionCheckBox->setChecked(false);
-
-  displayLayout->addWidget(langLabel);
-  displayLayout->addWidget(m_appLanguageComboBox);
   displayLayout->addWidget(dateLabel);
   displayLayout->addWidget(m_dateFormatComboBox);
   displayLayout->addWidget(m_relativeTimeCheckBox);
-  displayLayout->addWidget(m_imagesInDescriptionCheckBox);
   layout->addWidget(displayGroup);
 
   m_contentStack->addWidget(page);

@@ -31,9 +31,19 @@ returns.
 | `Up` / `Down` | Walk the chapter list (auto-scrolls) |
 | `Enter` | Read the focused chapter |
 | `f` via filter button | Filter All / Unread / Downloaded / Bookmarked chapters |
+| `⟳` button | Refresh the chapter list from the source |
 | `Shift + Click` | Range select chapters between anchor and clicked row |
-| `Right-Click` | Open context menu (Mark Read/Unread, Mark Previous as Read, Download, Bookmark) |
+| `Right-Click` | Open context menu (Mark as Read/Unread, Mark Previous as Read, Bookmark, Select Multiple) |
 | `Esc` | Clear chapter selection mode / close tracking overlay / back |
+
+## History
+
+| Key / Mouse | Action |
+|---|---|
+| Click cover/title | Open the manga details screen |
+| Click entry text / `Enter` | Resume the latest chapter |
+| `Right-Click` | Remove from history / open details / clear all |
+| `Select` → checkboxes → `Remove Selected` | Selective clearing |
 
 ## Reader
 
@@ -47,8 +57,9 @@ current page on the right, the next page on the left).
 | `Left` / `Right` (or `A` / `D`) | Backward / forward in the page count (forward key follows the reading direction) |
 | `Up` / `Down` | Page step |
 | `Space` | Next page |
-| `W` | Cycle reading modes: Webtoon → Right-to-Left → Left-to-Right; from Double Page it exits to Webtoon |
+| `W` | Toggle between current reading mode and Webtoon (returns to your default reading mode from Webtoon) |
 | `Shift+D` / `Ctrl+D` | Toggle Double Page Spread (manga-ordered, works in every paged mode; remembered per chapter) |
+| `F11` | Toggle fullscreen while reading (reader-scoped — the window restores when you leave) |
 | `s` | Reader settings + overlay bars |
 | `Esc` | Close overlay, then leave the reader |
 | Overlay slider | Jump to any page (direction matches RTL modes) |

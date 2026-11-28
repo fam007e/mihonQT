@@ -17,6 +17,7 @@ MihonQT
 *_autogen/
 *.cmake
 !cmake/*.cmake
+!cmake/triplets/*.cmake
 CMakeScripts/
 Testing/
 **/build/

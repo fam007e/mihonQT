@@ -28,6 +28,19 @@ SourceListView::SourceListView(SourceManager *sourceManager, QWidget *parent)
     connect(m_sourceListWidget, &QListWidget::itemClicked, this, &SourceListView::onSourceClicked);
     connect(m_sourceListWidget, &QListWidget::itemActivated, this, &SourceListView::onSourceClicked); // Enter key too
     connect(m_sourceListWidget, &QListWidget::customContextMenuRequested, this, &SourceListView::onCustomContextMenuRequested);
+
+    // The title snapshots an M3 token; re-apply when the theme (or the
+    // palette-derived tokens of a native widget style) changes.
+    connect(&ThemeManager::instance(), &ThemeManager::themeChanged,
+            this, &SourceListView::restyle);
+    restyle();
+}
+
+void SourceListView::restyle()
+{
+    if (m_titleLabel)
+        m_titleLabel->setStyleSheet(QStringLiteral("padding: 20px; color: %1; background: transparent;")
+            .arg(ThemeManager::instance().colors().onBackground.name()));
 }
 
 void SourceListView::refreshSources()
@@ -103,8 +116,7 @@ void SourceListView::setupUi()
     QLabel *titleLabel = new QLabel("Sources", this);
     titleLabel->setFont(QFont("Inter", 16, QFont::Bold));
     titleLabel->setAlignment(Qt::AlignCenter);
-    titleLabel->setStyleSheet(QStringLiteral("padding: 20px; color: %1; background: transparent;")
-        .arg(ThemeManager::instance().colors().onBackground.name()));
+    m_titleLabel = titleLabel;
 
     layout->addWidget(titleLabel);
     layout->addWidget(m_sourceListWidget);

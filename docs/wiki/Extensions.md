@@ -17,7 +17,10 @@ WeebCentral, Toonily, ManhuaUS, HiperDex, Webtoons.com and MangaDex.
 In **More > Extensions** you can browse that list, install sources (each is a
 single self-contained `.js` file downloaded to the extensions directory), or
 add your own repository by URL — any URL serving an `index.min.json` in the
-same layout works.
+same layout works. **Install All** installs every missing extension from the
+list and **Update All** updates every outdated one in a single pass; entries
+with a newer repository version are marked *update available*, and installing
+hot-loads the source without a restart.
 
 Sources that fetch from hosts other than their `baseUrl` — e.g. **MangaDex**
 (api/uploads.mangadex.org), **Webtoons.com** (m.webtoons.com, pstatic CDN) or
@@ -36,7 +39,7 @@ var source = {
 
     getPopularManga: function (page) { ... },   // -> array of manga objects
     getLatestUpdates: function (page) { ... },
-    getSearchManga: function (query) { ... },
+    getSearchManga: function (query, page, filters) { ... },
     getMangaDetails: function (id, url) { ... },
     getChapterList: function (id, url) { ... },
     getPageList: function (chapterId, url) { ... },
@@ -50,6 +53,34 @@ separated), `status` (0 unknown, 1 ongoing, 2 completed, 3 licensed,
 
 Chapters use `url`, `name`, `scanlator`, `chapterNumber`, `dateUpload`
 (epoch milliseconds).
+
+## Advanced filters (optional)
+
+An extension may expose `getFilterList()` returning an array of filter
+descriptors; the app then shows a **Filters** sheet in Browse and calls
+`getSearchManga(query, page, filters)` with the **same array back**,
+entry-for-entry, each input entry carrying a `"value"` field:
+
+```js
+getFilterList: function () {
+    return [
+        { type: "header",   name: "Content" },
+        { type: "select",   name: "Status", values: ["Any", "Ongoing", "Completed"], default: 0 },
+        { type: "checkbox", name: "English only", default: false },
+        { type: "tristate", name: "Tag", default: 0 },   // 0 ignore / 1 include / 2 exclude
+        { type: "text",     name: "Author" },
+        { type: "sort",     name: "Sort by", values: ["Relevance", "Latest"] }
+    ];
+}
+// values: text = string, select = int index, checkbox = bool,
+//         tristate = int, sort = { index, ascending }
+```
+
+`{ type: "separator" }` and `{ type: "group", name, filters: [...] }`
+(flattened by the app) are also supported. Read filter values **by index**
+— the array layout is yours. Sources without `getFilterList()` simply show
+no Filters sheet. Live examples: `js/all/mangadex.js`,
+`js/en/weebcentral.js`, `js/lib/hiper.js` in the extensions repository.
 
 ## Available globals
 

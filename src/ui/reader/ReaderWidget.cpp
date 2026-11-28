@@ -1,6 +1,7 @@
 #include "ReaderWidget.h"
 #include "ReaderSettingsOverlay.h"
 #include "ReaderBarsOverlay.h"
+#include "BrightnessOverlay.h"
 #include "../ThemeManager.h"
 #include "../../model/Manga.h"
 #include "../../model/Chapter.h"
@@ -95,9 +96,9 @@ ReaderWidget::ReaderWidget(SourceManager* sourceManager, QWidget *parent)
     reloadSettings();
 
     // --- Mihon-style reader chrome ---
-    // Dim layer for custom brightness (kept above pages, below overlays)
-    m_brightnessOverlay = new QWidget(this);
-    m_brightnessOverlay->setAttribute(Qt::WA_TransparentForMouseEvents);
+    // Dim layer for custom brightness (kept above pages, below overlays;
+    // child creation order after the view stack puts it on top of pages).
+    m_brightnessOverlay = new BrightnessOverlay(this);
     m_brightnessOverlay->setGeometry(rect());
 
     // Top/bottom bars overlay (back, chapter title, page slider, chapter skip)
@@ -143,20 +144,17 @@ void ReaderWidget::reloadSettings()
     m_webtoonPadding = PreferenceManager::instance().value("reader/webtoon_padding", 0).toInt();
     m_keepScreenOn = PreferenceManager::instance().value("reader/keep_screen_on", false).toBool();
     m_fullscreen = PreferenceManager::instance().value("reader/fullscreen", false).toBool();
+    m_colorFilter = PreferenceManager::instance().value("reader/color_filter", FilterNone).toInt();
     m_firstPageCover = PreferenceManager::instance().value("reader/double_page_cover", true).toBool();
     m_autoWideDetect = PreferenceManager::instance().value("reader/double_page_auto_wide", true).toBool();
 
     int savedMode = PreferenceManager::instance().value("reader/default_mode", 1).toInt(); // Default to LeftToRight (1)
     setReadingMode(static_cast<ReadingMode>(savedMode));
 
-    // Apply Window States
-    if (window()) {
-        if (m_fullscreen) {
-            window()->showFullScreen();
-        } else {
-            window()->showNormal();
-        }
-    }
+    // Window state is NOT applied here: this only runs from the constructor,
+    // where window() is still the widget itself (not yet inside MainWindow),
+    // so showFullScreen()/showNormal() targeted the wrong window. Fullscreen
+    // is reader-scoped and applied by showEvent/hideEvent instead.
 
     // Update view to reflect scaling/padding changes
     if (m_readingMode == Webtoon) {
@@ -545,7 +543,7 @@ void ReaderWidget::displayPage(const QImage& image, int pageIndex)
 
     if (m_readingMode == Webtoon) {
         if (pageIndex >= 0 && pageIndex < m_webtoonLabels.size() && m_webtoonLabels[pageIndex]) {
-            QPixmap pixmap = QPixmap::fromImage(image);
+            QPixmap pixmap = QPixmap::fromImage(applyColorFilter(image));
             int targetWidth = m_scrollArea->viewport()->width();
             if (targetWidth <= 0) targetWidth = this->width();
 
@@ -580,7 +578,7 @@ void ReaderWidget::updateWebtoonView()
         if (i < m_webtoonLabels.size() && m_webtoonLabels[i]) {
             const QImage& img = m_loadedPages[i];
             if (!img.isNull()) {
-                QPixmap pixmap = QPixmap::fromImage(img);
+                QPixmap pixmap = QPixmap::fromImage(applyColorFilter(img));
                 if (targetWidth > 0 && pixmap.width() > targetWidth) {
                     pixmap = pixmap.scaledToWidth(targetWidth, Qt::SmoothTransformation);
                 }
@@ -619,6 +617,15 @@ void ReaderWidget::setReadingMode(ReadingMode mode)
 
 void ReaderWidget::keyPressEvent(QKeyEvent *event)
 {
+    // Fullscreen toggle: persists in "reader/fullscreen" so the next reader
+    // entry follows it (reader-scoped window state).
+    if (event->key() == Qt::Key_F11) {
+        m_fullscreen = !m_fullscreen;
+        PreferenceManager::instance().setValue("reader/fullscreen", m_fullscreen);
+        applyWindowFullscreen();
+        return;
+    }
+
     // Double page spread toggle: Shift+D or Ctrl+D
     if (event->key() == Qt::Key_D &&
         (event->modifiers() & (Qt::ShiftModifier | Qt::ControlModifier))) {
@@ -927,11 +934,12 @@ void ReaderWidget::updateView()
         if (mainImg.isNull()) return;
 
         if (info.isSingle || info.secondIndex < 0 || info.secondIndex >= m_loadedPages.size() || m_loadedPages[info.secondIndex].isNull()) {
-            pixmap = QPixmap::fromImage(mainImg);
+            pixmap = QPixmap::fromImage(applyColorFilter(mainImg));
         } else {
             QImage partnerImg = m_loadedPages[info.secondIndex];
-            QImage leftImg = isRTL ? partnerImg : mainImg;
-            QImage rightImg = isRTL ? mainImg : partnerImg;
+            // Filter each source page before composing so the seam matches.
+            QImage leftImg = applyColorFilter(isRTL ? partnerImg : mainImg);
+            QImage rightImg = applyColorFilter(isRTL ? mainImg : partnerImg);
 
             int totalWidth = leftImg.width() + rightImg.width();
             int maxHeight = qMax(leftImg.height(), rightImg.height());
@@ -953,7 +961,7 @@ void ReaderWidget::updateView()
         if (m_currentPageIndex >= 0 && m_currentPageIndex < m_loadedPages.size()) {
             QImage img = m_loadedPages[m_currentPageIndex];
             if (!img.isNull()) {
-                pixmap = QPixmap::fromImage(img);
+                pixmap = QPixmap::fromImage(applyColorFilter(img));
             }
         }
     }
@@ -1016,6 +1024,34 @@ void ReaderWidget::showEvent(QShowEvent *event)
 {
     QWidget::showEvent(event);
     setFocus();
+    if (m_fullscreen) {
+        m_fullscreenByPref = true;
+        applyWindowFullscreen();
+    }
+}
+
+void ReaderWidget::hideEvent(QHideEvent *event)
+{
+    QWidget::hideEvent(event);
+    // Leaving the reader restores the window (fullscreen is reader-scoped),
+    // but only when it was applied by the preference, not by the user's own
+    // F11-independent window manager action.
+    if (m_fullscreenByPref && window()) {
+        window()->showNormal();
+        m_fullscreenByPref = false;
+    }
+}
+
+void ReaderWidget::applyWindowFullscreen()
+{
+    if (!window()) return;
+    if (m_fullscreen) {
+        window()->showFullScreen();
+        m_fullscreenByPref = true;
+    } else {
+        window()->showNormal();
+        m_fullscreenByPref = false;
+    }
 }
 
 void ReaderWidget::saveReadingProgress()
@@ -1065,12 +1101,15 @@ void ReaderWidget::showSettingsOverlay()
         m_settingsOverlay->setCurrentScaleType(static_cast<int>(m_scaleType));
         m_settingsOverlay->setFirstPageCover(m_firstPageCover);
         m_settingsOverlay->setAutoWideDetect(m_autoWideDetect);
+        m_settingsOverlay->setCurrentColorFilter(m_colorFilter);
 
         connect(m_settingsOverlay, &ReaderSettingsOverlay::readingModeChanged, this, &ReaderWidget::onReadingModeChanged);
         connect(m_settingsOverlay, &ReaderSettingsOverlay::scaleTypeChanged, this, &ReaderWidget::onScaleTypeChanged);
         connect(m_settingsOverlay, &ReaderSettingsOverlay::firstPageCoverChanged, this, &ReaderWidget::onFirstPageCoverChanged);
         connect(m_settingsOverlay, &ReaderSettingsOverlay::autoWideDetectChanged, this, &ReaderWidget::onAutoWideDetectChanged);
         connect(m_settingsOverlay, &ReaderSettingsOverlay::brightnessChanged, this, &ReaderWidget::onBrightnessChanged);
+        connect(m_settingsOverlay, &ReaderSettingsOverlay::colorFilterChanged, this, &ReaderWidget::onColorFilterChanged);
+        connect(m_settingsOverlay, &ReaderSettingsOverlay::presetSelected, this, &ReaderWidget::onReaderPresetSelected);
         connect(m_settingsOverlay, &ReaderSettingsOverlay::closeRequested, this, &ReaderWidget::hideSettingsOverlay);
         connect(m_settingsOverlay, &ReaderSettingsOverlay::backToLibraryRequested, this, &ReaderWidget::navigateBack);
     } else {
@@ -1078,6 +1117,7 @@ void ReaderWidget::showSettingsOverlay()
         m_settingsOverlay->setCurrentScaleType(static_cast<int>(m_scaleType));
         m_settingsOverlay->setFirstPageCover(m_firstPageCover);
         m_settingsOverlay->setAutoWideDetect(m_autoWideDetect);
+        m_settingsOverlay->setCurrentColorFilter(m_colorFilter);
     }
 
     m_settingsOverlay->setCurrentBrightness(m_brightness);
@@ -1117,19 +1157,72 @@ void ReaderWidget::onBrightnessChanged(int value)
     applyBrightness();
 }
 
+QImage ReaderWidget::applyColorFilter(QImage image) const
+{
+    switch (m_colorFilter) {
+    case FilterGrayscale:
+        return image.convertToFormat(QImage::Format_Grayscale8);
+    case FilterInvert:
+        image.invertPixels(); // RGB only — alpha is untouched for 32-bit formats
+        return image;
+    case FilterWarm: {
+        // Paper-like tint: multiply with a warm tone over the page.
+        QImage tinted = image.convertToFormat(QImage::Format_ARGB32);
+        QPainter painter(&tinted);
+        painter.setCompositionMode(QPainter::CompositionMode_Multiply);
+        painter.fillRect(tinted.rect(), QColor(255, 214, 170));
+        painter.end();
+        return tinted;
+    }
+    default:
+        return image;
+    }
+}
+
+void ReaderWidget::onColorFilterChanged(int filter)
+{
+    m_colorFilter = filter;
+    PreferenceManager::instance().setValue("reader/color_filter", filter);
+    refreshCurrentPages();
+}
+
+void ReaderWidget::onReaderPresetSelected(int brightness, int filter)
+{
+    m_brightness = brightness;
+    PreferenceManager::instance().setValue("reader/brightness", brightness);
+    applyBrightness();
+
+    if (m_colorFilter != filter) {
+        m_colorFilter = filter;
+        PreferenceManager::instance().setValue("reader/color_filter", filter);
+    }
+    refreshCurrentPages();
+
+    if (m_settingsOverlay) {
+        m_settingsOverlay->setCurrentBrightness(m_brightness);
+        m_settingsOverlay->setCurrentColorFilter(m_colorFilter);
+    }
+}
+
+void ReaderWidget::refreshCurrentPages()
+{
+    if (m_readingMode == Webtoon) {
+        updateWebtoonView();
+    } else {
+        updateView();
+    }
+}
+
 void ReaderWidget::applyBrightness()
 {
     if (!m_brightnessOverlay) return;
     // 100 = no dimming; 10 = almost black (matches Mihon's custom brightness)
-    int alpha = qBound(0, (100 - m_brightness) * 255 / 100, 255);
+    const int alpha = qBound(0, (100 - m_brightness) * 255 / 100, 255);
     if (alpha > 0) {
-        QColor dim(Qt::black);
-        dim.setAlpha(alpha);
-        QPalette p = m_brightnessOverlay->palette();
-        p.setColor(QPalette::Window, dim);
-        m_brightnessOverlay->setAutoFillBackground(true);
-        m_brightnessOverlay->setPalette(p);
+        m_brightnessOverlay->setDimAlpha(alpha);
         m_brightnessOverlay->show();
+        // No raise(): child creation order already puts the dim above the
+        // page views and below the bars/settings overlays.
     } else {
         m_brightnessOverlay->hide();
     }
@@ -1237,28 +1330,22 @@ void ReaderWidget::onReadingModeChanged(int mode)
     }
 }
 
-// W cycles the reading modes: Webtoon → RightToLeft → LeftToRight → Webtoon —
-// the same cycle from inside double-page mode (webtoon first, since a strip
-// has no spreads; RTL is the manga default that follows).
+// W toggles between the current reading mode and Webtoon: from any non-Webtoon
+// mode it switches to Webtoon; from Webtoon it returns to the user's configured
+// default reading mode (falling back to defaultSinglePageMode() if the default
+// itself is Webtoon).
 void ReaderWidget::cycleReadingMode()
 {
-    ReadingMode next;
-    switch (m_readingMode) {
-    case Webtoon:
-        next = RightToLeft;
-        break;
-    case DoublePageSpread:
-        next = Webtoon;
-        break;
-    case RightToLeft:
-        next = LeftToRight;
-        break;
-    case LeftToRight:
-    default:
-        next = Webtoon;
-        break;
+    if (m_readingMode == Webtoon) {
+        int defaultMode = PreferenceManager::instance().value("reader/default_mode", 1).toInt();
+        ReadingMode target = static_cast<ReadingMode>(defaultMode);
+        if (target == Webtoon) {
+            target = defaultSinglePageMode();
+        }
+        onReadingModeChanged(static_cast<int>(target));
+    } else {
+        onReadingModeChanged(static_cast<int>(Webtoon));
     }
-    onReadingModeChanged(static_cast<int>(next));
 }
 
 void ReaderWidget::toggleDoublePageSpread()

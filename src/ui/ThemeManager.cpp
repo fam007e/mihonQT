@@ -2,6 +2,8 @@
 #include "config/PreferenceManager.h"
 #include <QDebug>
 #include <QProxyStyle>
+#include <QMenu>
+#include <QListView>
 #include <QStyle>
 #include <QStyleFactory>
 #include <QWidget>
@@ -309,34 +311,138 @@ void ThemeManager::setNativeStyle(const QString& styleKey)
 }
 
 // Some widget styles (notably Kvantum themes with popup translucency) leave
-// the combobox dropdown container without an opaque background, so the popup
-// renders against whatever happens to be behind it. A stylesheet can't fix
-// that here: any non-empty application stylesheet makes Qt wrap every widget
-// in QStyleSheetStyle, which would defeat the native style entirely. A
-// QProxyStyle can instead force the one affected popup container opaque while
-// forwarding everything else to the real style untouched.
+// popup surfaces without an opaque background: combobox dropdown containers
+// AND context menus render against whatever happens to be behind them —
+// observed as a fully black menu under a light native style. And some style
+// engines paint menus with their OWN theme colors, ignoring the application
+// palette entirely (palette-based fixes then only make the text mismatch the
+// painted background).
+//
+// Both popup classes break under translucent Kvantum-style engines, and both
+// are cured the same way — a per-popup stylesheet built from the application
+// palette that replaces the engine's own popup painting:
+//  - QMenu: the engine draws menus with its own colors and ignores the app
+//    palette (black menus, item text readable only on hover).
+//  - QComboBoxPrivateContainer: the engine draws a translucent/uninitialized
+//    popup; Qt repaints popups with damage rects only, so every hovered row
+//    paints a Highlight background that is never erased — "blue rows"
+//    accumulating down the list — plus garbage in the unpainted regions.
+// The per-popup stylesheet overrides the engine's painting for that popup
+// only and tracks the desktop look via the app palette.
 class PopupOpacityProxyStyle : public QProxyStyle
 {
 public:
     using QProxyStyle::QProxyStyle;
 
+    // The popup treatment: opaque palette-driven surface for menus, and for
+    // combobox dropdowns either a per-widget Fusion handoff (Kvantum family)
+    // or a minimal stylesheet (other engines). Shared by lazy polish() (new
+    // popups, the proven startup path) and by the pre-wave re-treatment pass
+    // in ThemeManager::applyNativeStyle (existing popups during a style
+    // switch). styleKey names the engine whose treatment is applied — the
+    // proxy's objectName once installed.
+    static void applyPopupTreatment(QWidget *popup, bool isMenu,
+                                    const QString &styleKey)
+    {
+        popup->setAttribute(Qt::WA_TranslucentBackground, false);
+
+        const QPalette &app = QApplication::palette();
+        const QString window = app.color(QPalette::Window).name();
+        const QString text = app.color(QPalette::WindowText).name();
+        const QString mid = app.color(QPalette::Mid).name();
+        const QString highlight = app.color(QPalette::Highlight).name();
+        const QString highlightedText = app.color(QPalette::HighlightedText).name();
+
+        if (isMenu) {
+            popup->setStyleSheet(QStringLiteral(
+                "QMenu { background-color: %1; color: %2;"
+                "  border: 1px solid %3; padding: 4px 2px; }"
+                "QMenu::item { background: transparent; color: %2; padding: 5px 24px; }"
+                "QMenu::item:selected { background-color: %4; color: %5; }"
+                "QMenu::separator { height: 1px; background: %3; margin: 4px 10px; }"
+                "QMenu::icon { margin-left: 6px; }")
+                .arg(window, text, mid, highlight, highlightedText));
+            return;
+        }
+
+        // Combobox dropdown under Kvantum-family styles: Kvantum paints its own
+        // popup layer ON TOP of any styled surface (white sheet + border
+        // behind, item text drawn twice), so no stylesheet or palette can
+        // win — the only clean dropdown is one Kvantum never touches. Hand
+        // the whole popup subtree (container + internal item view) to Fusion:
+        // a plain palette-driven style that draws ONE opaque dropdown.
+        if (styleKey.contains("kvantum", Qt::CaseInsensitive)) {
+            // A previous non-Kvantum phase may have left a stylesheet here.
+            // With a per-widget style installed, QSS still wraps it and the
+            // stale sheet would keep painting (white background + border)
+            // under Fusion — clear it so only Fusion draws.
+            popup->setStyleSheet(QString());
+            QStyle *fusion = QStyleFactory::create("Fusion");
+            popup->setStyle(fusion);
+            if (QListView *view = popup->findChild<QListView *>())
+                view->setStyle(fusion);
+            return;
+        }
+
+        // Other styles: the engine respects the app palette, so a minimal
+        // opaque background + text color on the container and the internal
+        // list view is enough. NO ::item rules — the engine's own delegate
+        // draws items fine once the surface is opaque; QSS ::item metrics
+        // fight the engine's delegate and double-paint text across rows.
+        popup->setStyleSheet(QStringLiteral(
+            "QComboBoxPrivateContainer { background-color: %1; border: 1px solid %3; }"
+            "QListView { background-color: %1; color: %2; border: none; outline: none; }")
+            .arg(window, text, mid));
+    }
+
     void polish(QWidget *widget) override
     {
         QProxyStyle::polish(widget);
-        if (qstrcmp(widget->metaObject()->className(), "QComboBoxPrivateContainer") != 0)
+
+        QWidget *popup = nullptr;
+        const bool isMenu = qobject_cast<QMenu *>(widget) != nullptr;
+        if (isMenu || qstrcmp(widget->metaObject()->className(),
+                              "QComboBoxPrivateContainer") == 0)
+            popup = widget;
+        if (!popup)
             return;
-        widget->setAttribute(Qt::WA_TranslucentBackground, false);
-        widget->setAutoFillBackground(true);
-        QPalette pal = widget->palette();
-        // Themes that ask for translucent popups do it through translucent
-        // palette colors; make the container's own colors opaque so there is
-        // always a painted surface under the style's decoration.
-        for (QPalette::ColorRole role : { QPalette::Window, QPalette::Base }) {
-            QColor color = pal.color(role);
-            color.setAlpha(255);
-            pal.setColor(role, color);
-        }
-        widget->setPalette(pal);
+
+        // applyNativeStyle() is mid-surgery on this popup (stripping the
+        // previous phase's treatment outside the polish wave); its
+        // setStyle(nullptr) re-enters here and must not re-apply anything.
+        if (popup->property("mihonqtPopupPreClean").toBool())
+            return;
+
+        // setStyleSheet()/setStyle() re-enter polish() (the stylesheet wraps
+        // the popup in QStyleSheetStyle which re-polishes it; setStyle()
+        // re-polishes with the newly assigned style) — without a per-widget
+        // marker the polish->setStyleSheet cycle recurses until the stack
+        // overflows at startup. The marker records the app style key the
+        // popup was last treated under. For NEW popups (created after the
+        // current style was installed) this is where the treatment happens —
+        // lazily, outside any polish wave, the proven-safe path. Popups that
+        // existed before a style switch are re-treated by applyNativeStyle()'s
+        // pre-wave pass instead: the wave itself must not mutate styles (see
+        // applyNativeStyle for the two Qt pitfalls that make it unsafe).
+        const QString styleKey = qApp->style()
+            ? qApp->style()->objectName() : QString();
+        const QVariant marker = popup->property("mihonqtNativePopupStyled");
+        if (!styleKey.isEmpty() && marker.isValid()
+            && marker.toString() == styleKey)
+            return;
+        popup->setProperty("mihonqtNativePopupStyled", styleKey);
+        applyPopupTreatment(popup, isMenu, styleKey);
+    }
+
+    void unpolish(QWidget *widget) override
+    {
+        // Clear the marker only for menus (transient, recreated per use) so
+        // their stylesheet re-applies on the next show with fresh colors.
+        // Combo containers keep theirs: applyNativeStyle() re-treats them on
+        // every style switch, and clearing here would churn the treatment.
+        if (QMenu *menu = qobject_cast<QMenu *>(widget))
+            menu->setProperty("mihonqtNativePopupStyled", QVariant());
+        QProxyStyle::unpolish(widget);
     }
 };
 
@@ -364,6 +470,46 @@ void ThemeManager::applyNativeStyle()
     // Palette first, style second: a style can adjust the palette it is given
     // (QStyle::polish(QPalette&)), and Kvantum relies on that for its colors.
     qApp->setPalette(m_systemPalette);
+
+    // Popups (menus, combo dropdown containers) that were polished under the
+    // previous engine carry that phase's treatment: a baked stylesheet and/or
+    // a per-widget Fusion style from a Kvantum handoff. A stale treatment is
+    // the "white dropdown with border behind" artifact — the previous phase's
+    // sheet with the new engine drawing its own layer over it — so they must
+    // be re-treated on every switch. That surgery happens HERE, NOT inside
+    // the polish wave that qApp->setStyle() is about to run; both wave paths
+    // are broken (regression test styleSwitchReAppliesPopupTreatment):
+    //  1. the wave SKIPS widgets carrying a per-widget style, so a Kvantum
+    //     handoff would stick forever and later switches would never re-polish
+    //     the container at all (its marker stayed "kvantum-dark" under Breeze);
+    //  2. setStyleSheet()/setStyle() on containers mid-wave corrupts Qt's
+    //     QStyleSheetStyle bookkeeping — sporadic SIGSEGV inside the wave.
+    // Pre-cleaning also removes the per-widget style, so the wave re-polishes
+    // these widgets again; it finds the marker already set below and the
+    // polish performs zero surgery. New popups keep the lazy-polish path.
+    const QList<QWidget *> preWave = QApplication::allWidgets();
+    for (QWidget *w : preWave) {
+        const bool isMenu = qobject_cast<QMenu *>(w) != nullptr;
+        const bool isContainer = qstrcmp(w->metaObject()->className(),
+                                         "QComboBoxPrivateContainer") == 0;
+        if (!isMenu && !isContainer)
+            continue;
+        w->setProperty("mihonqtPopupPreClean", true);
+        w->setProperty("mihonqtNativePopupStyled", QVariant());
+        w->setStyleSheet(QString());
+        w->setStyle(nullptr);
+        if (QListView *view = w->findChild<QListView *>())
+            view->setStyle(nullptr);
+        w->setProperty("mihonqtNativePopupStyled", factoryKey);
+        PopupOpacityProxyStyle::applyPopupTreatment(w, isMenu, factoryKey);
+        // The suppress guard must stay on through the pre-treatment too: its
+        // setStyleSheet() re-enters polish() while qApp->style() is still the
+        // OLD proxy, and an unsuppressed re-entry would re-run the old
+        // engine's treatment (re-arming the per-widget Fusion handoff that
+        // the wave then skips — the marker froze at the previous key).
+        w->setProperty("mihonqtPopupPreClean", QVariant());
+    }
+
     qApp->setStyle(proxy);
 
     // Per-widget stylesheets elsewhere in the UI still read M3 tokens; derive

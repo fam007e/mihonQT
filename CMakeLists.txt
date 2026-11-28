@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.16)
 
 # Check if version is provided from command line (for releases)
 if(NOT DEFINED PROJECT_VERSION)
-    set(PROJECT_VERSION "0.4.0")
+    set(PROJECT_VERSION "0.5.0")
 endif()
 
 project(MihonQT VERSION ${PROJECT_VERSION} LANGUAGES CXX)
@@ -103,6 +103,8 @@ add_executable(MihonQT
     src/tracking/TrackerManager.cpp
     src/ui/TrackingWidget.cpp
     src/backup/BackupManager.cpp
+    src/backup/AndroidBackup.cpp
+    src/util/UpdateChecker.cpp
     src/model/Category.cpp
     src/database/CategoryRepository.cpp
     src/database/HistoryRepository.cpp
@@ -176,7 +178,9 @@ if(BUILD_TESTS)
             ${CMAKE_CURRENT_SOURCE_DIR}/src/backup
         )
         target_link_libraries(${test_name} PRIVATE
-            Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Sql Qt6::Test
+            Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Sql Qt6::Test Qt6::Network Qt6::Qml
+            Qt6::WebEngineWidgets
+            QuaZip::QuaZip
             PkgConfig::GUMBO PkgConfig::WEBP
         )
         add_test(NAME ${test_name} COMMAND ${test_name})
@@ -194,7 +198,24 @@ if(BUILD_TESTS)
         src/model/Manga.cpp
         src/model/Chapter.cpp
         src/model/Category.cpp
+        src/source/model/SChapter.cpp
         resources.qrc
+    )
+    add_mihon_test(test_android_backup tests/test_android_backup.cpp src/backup/AndroidBackup.cpp)
+    add_mihon_test(test_context_menu_safety tests/test_context_menu_safety.cpp)
+    add_mihon_test(test_update_checker tests/test_update_checker.cpp src/util/UpdateChecker.cpp src/config/PreferenceManager.cpp)
+    add_mihon_test(test_brightness_overlay tests/test_brightness_overlay.cpp)
+    add_mihon_test(test_native_popup_style tests/test_native_popup_style.cpp src/ui/ThemeManager.cpp src/config/PreferenceManager.cpp)
+    add_mihon_test(test_source_filters tests/test_source_filters.cpp
+        src/source/SourceBase.cpp # compiles moc_SourceBase for the Q_OBJECT base
+        src/source/JavascriptSource.cpp
+        src/source/ExtensionManager.cpp
+        src/network/NetworkAccessManager.cpp
+        src/ui/WebViewDialog.cpp
+        src/source/HtmlParser.cpp
+        src/config/PreferenceManager.cpp
+        src/model/Manga.cpp
+        src/source/model/SChapter.cpp
     )
     add_mihon_test(test_spread_logic tests/test_spread_logic.cpp)
     add_mihon_test(test_theme_style tests/test_theme_style.cpp
@@ -205,6 +226,7 @@ if(BUILD_TESTS)
         src/ui/MoreView.cpp
         src/ui/ThemeManager.cpp
         src/config/PreferenceManager.cpp
+        src/util/UpdateChecker.cpp
     )
     add_mihon_test(test_statistics_view tests/test_statistics_view.cpp
         src/ui/StatisticsView.cpp
@@ -218,6 +240,7 @@ if(BUILD_TESTS)
         src/model/Manga.cpp
         src/model/Chapter.cpp
         src/model/Category.cpp
+        src/source/model/SChapter.cpp
         resources.qrc
     )
 endif()

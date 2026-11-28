@@ -1,4 +1,8 @@
 #include "LibraryView.h"
+#include <QSet>
+#include <QRegularExpression>
+#include <QDir>
+#include "../download/DownloadManager.h"
 #include "MangaCoverCard.h"
 #include "ThemeManager.h"
 #include "../database/DatabaseManager.h"
@@ -12,6 +16,30 @@
 #include <QLabel>
 #include <QPushButton>
 #include <QResizeEvent>
+
+namespace {
+
+// Count chapters actually downloaded to disk, using DownloadManager's
+// layout: <downloadPath>/<sanitized MangaTitle>/<sanitized ChapterName>/.
+// One directory scan per manga; chapter-name sanitization must match
+// DownloadManager::queueDownload exactly.
+int countDownloadedChapters(const Manga& manga, const QList<Chapter>& chapters)
+{
+    const QRegularExpression sanitizeRe("[<>:\"/\\|?*]");
+    const QString mangaDir = DownloadManager::instance().getDownloadPath() + "/"
+        + QString(manga.title()).replace(sanitizeRe, "_");
+    const QSet<QString> downloaded(
+        QDir(mangaDir).entryList(QDir::Dirs | QDir::NoDotAndDotDot).cbegin(),
+        QDir(mangaDir).entryList(QDir::Dirs | QDir::NoDotAndDotDot).cend());
+    int count = 0;
+    for (const Chapter& ch : chapters) {
+        if (downloaded.contains(QString(ch.name()).replace(sanitizeRe, "_")))
+            ++count;
+    }
+    return count;
+}
+
+} // namespace
 
 LibraryView::LibraryView(QWidget *parent)
     : QWidget(parent)
@@ -197,8 +225,12 @@ void LibraryView::refreshLibrary()
 
 void LibraryView::applyFilters()
 {
-    // Clear existing cards
-    qDeleteAll(m_cards);
+    // Clear existing cards. Deferred deletion: a click handler may be
+    // executing on one of these cards right now (click -> onMangaSelected ->
+    // refreshLibrary) — synchronous qDeleteAll left the sender dangling and
+    // segfaulted inside QWidget::mousePressEvent after the handler returned.
+    for (MangaCoverCard *card : m_cards)
+        card->deleteLater();
     m_cards.clear();
 
     ChapterRepository& chapterRepo = DatabaseManager::instance().chapterRepository();
@@ -216,13 +248,12 @@ void LibraryView::applyFilters()
         if (m_unreadOnly && unread == 0)
             continue;
 
-        // Downloaded-only filter (chapter URL not starting with "http" = downloaded)
+        // Downloaded-only filter. Downloaded = the chapter's download
+        // directory exists on disk (DownloadManager's layout), NOT a URL-shape
+        // heuristic: JS sources use relative chapter URLs, which the old
+        // "!startsWith(http)" check counted as downloaded for every chapter.
         const QList<Chapter> chaps = chapterRepo.getChaptersByMangaId(manga.id());
-        int downloadCount = 0;
-        for (const auto& ch : chaps) {
-            if (!ch.url().startsWith("http"))
-                ++downloadCount;
-        }
+        const int downloadCount = countDownloadedChapters(manga, chaps);
         if (m_downloadedOnly && downloadCount == 0)
             continue;
 
@@ -232,7 +263,8 @@ void LibraryView::applyFilters()
             continue;
 
         QString langBadge = (manga.source() == 0) ? QStringLiteral("Local") : QString();
-        MangaCoverCard *card = new MangaCoverCard(manga, unread, downloadCount, langBadge, m_contentWidget);
+        MangaCoverCard *card = new MangaCoverCard(manga, unread, downloadCount, langBadge,
+                                                  chaps.size(), m_contentWidget);
         connect(card, &MangaCoverCard::clicked, this, &LibraryView::mangaSelected);
         m_cards.append(card);
     }

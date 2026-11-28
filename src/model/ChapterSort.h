@@ -3,6 +3,7 @@
 
 #include "Chapter.h"
 #include "Manga.h"
+#include <QtNumeric>
 #include <functional>
 
 /**
@@ -12,10 +13,12 @@ inline std::function<bool(const Chapter&, const Chapter&)> getChapterComparator(
 {
     long mode = manga.sortingMode();
     return [mode, sortDescending](const Chapter& c1, const Chapter& c2) {
+        const double n1 = qIsNaN(c1.chapterNumber()) ? -1.0 : c1.chapterNumber();
+        const double n2 = qIsNaN(c2.chapterNumber()) ? -1.0 : c2.chapterNumber();
+
         if (mode == Manga::CHAPTER_SORTING_NUMBER) {
-            if (c1.chapterNumber() != c2.chapterNumber()) {
-                return sortDescending ? (c1.chapterNumber() > c2.chapterNumber())
-                                      : (c1.chapterNumber() < c2.chapterNumber());
+            if (n1 != n2) {
+                return sortDescending ? (n1 > n2) : (n1 < n2);
             }
         } else if (mode == Manga::CHAPTER_SORTING_UPLOAD_DATE) {
             if (c1.dateUpload() != c2.dateUpload()) {
@@ -39,9 +42,8 @@ inline std::function<bool(const Chapter&, const Chapter&)> getChapterComparator(
         }
 
         // Secondary fallback to chapter number
-        if (c1.chapterNumber() != c2.chapterNumber()) {
-            return sortDescending ? (c1.chapterNumber() > c2.chapterNumber())
-                                  : (c1.chapterNumber() < c2.chapterNumber());
+        if (n1 != n2) {
+            return sortDescending ? (n1 > n2) : (n1 < n2);
         }
 
         return c1.id() < c2.id();

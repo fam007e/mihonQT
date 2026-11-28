@@ -26,6 +26,7 @@ public:
     // CRUD operations
     bool upsertHistory(long chapterId, long lastRead, long timeRead = 0);
     bool deleteHistory(long chapterId);
+    bool deleteHistoryForManga(long mangaId); // history rows are keyed by chapter
     bool deleteAllHistory();
 
     // Queries

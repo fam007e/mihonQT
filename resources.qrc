@@ -8,6 +8,7 @@
     <file alias="icons/more.svg">src/icons/more.svg</file>
     <file alias="icons/search.svg">src/icons/search.svg</file>
     <file alias="icons/filter.svg">src/icons/filter.svg</file>
+    <file alias="icons/refresh.svg">src/icons/refresh.svg</file>
     <file alias="icons/public.svg">src/icons/public.svg</file>
     <file alias="icons/downloads.svg">src/icons/downloads.svg</file>
     <file alias="icons/categories.svg">src/icons/categories.svg</file>

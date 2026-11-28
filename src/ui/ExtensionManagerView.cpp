@@ -1,5 +1,6 @@
 #include "ExtensionManagerView.h"
 #include "../source/ExtensionRepoManager.h"
+#include "ThemeManager.h"
 #include "UiUtils.h"
 #include <QHBoxLayout>
 #include <QLabel>
@@ -24,10 +25,18 @@ ExtensionManagerView::ExtensionManagerView(QWidget *parent)
     setupUi();
     refreshAvailableExtensions();
 
+    // Rows, title and inputs read tokens at build time; rebuild on theme
+    // changes (including the palette-derived tokens of a native style).
+    connect(&ThemeManager::instance(), &ThemeManager::themeChanged,
+            this, &ExtensionManagerView::refreshAvailableExtensions);
+
     // Re-render the list when anything installs/updates so the entry flips
     // to "installed" (and clears a stale "update available") immediately.
+    // Suppressed while a batch runs — the batch refreshes once at the end.
     connect(&ExtensionManager::instance(), &ExtensionManager::extensionInstalled,
-            this, &ExtensionManagerView::refreshAvailableExtensions);
+            this, [this]() {
+                if (!m_batchRunning) refreshAvailableExtensions();
+            });
 }
 
 void ExtensionManagerView::setupUi()
@@ -35,17 +44,24 @@ void ExtensionManagerView::setupUi()
     QVBoxLayout *layout = new QVBoxLayout(this);
     
     QLabel *titleLabel = new QLabel("Extensions", this);
-    titleLabel->setStyleSheet("font-size: 20px; font-weight: bold; color: #ECEFF4; padding: 10px;");
+    titleLabel->setStyleSheet(QStringLiteral("font-size: 20px; font-weight: bold; color: %1; padding: 10px;")
+        .arg(ThemeManager::instance().colors().onBackground.name()));
     layout->addWidget(titleLabel);
 
     // Repo management
     QHBoxLayout *repoLayout = new QHBoxLayout();
     m_repoUrlEdit = new QLineEdit(this);
     m_repoUrlEdit->setPlaceholderText("Enter repository URL...");
-    m_repoUrlEdit->setStyleSheet("padding: 8px; background-color: #3B4252; color: white; border-radius: 4px;");
+    m_repoUrlEdit->setStyleSheet(QStringLiteral(
+        "padding: 8px; background-color: %1; color: %2; border-radius: 4px;")
+        .arg(ThemeManager::instance().colors().surfaceContainerHigh.name(),
+             ThemeManager::instance().colors().onSurface.name()));
     
     QPushButton *addRepoBtn = new QPushButton("Add Repo", this);
-    addRepoBtn->setStyleSheet("padding: 8px 15px; background-color: #88C0D0; color: #2E3440; font-weight: bold; border-radius: 4px;");
+    addRepoBtn->setStyleSheet(QStringLiteral(
+        "padding: 8px 15px; background-color: %1; color: %2; font-weight: bold; border-radius: 4px;")
+        .arg(ThemeManager::instance().colors().primary.name(),
+             ThemeManager::instance().colors().onPrimary.name()));
     connect(addRepoBtn, &QPushButton::clicked, this, &ExtensionManagerView::onAddRepoClicked);
 
     repoLayout->addWidget(m_repoUrlEdit);
@@ -55,12 +71,27 @@ void ExtensionManagerView::setupUi()
     // Available list — styled like every other list (token-based, so a native
     // widget style that repaints the app still gets correct colors; the old
     // sheet hardcoded Nord-dark background/text).
-    layout->addWidget(new QLabel("Available Extensions:", this));
+    QHBoxLayout *listHeader = new QHBoxLayout();
+    listHeader->addWidget(new QLabel("Available Extensions:", this));
+    listHeader->addStretch();
+
+    m_installAllBtn = new QPushButton("Install All", this);
+    m_installAllBtn->setToolTip("Install every extension that is not installed yet");
+    connect(m_installAllBtn, &QPushButton::clicked, this, &ExtensionManagerView::onInstallAllClicked);
+    listHeader->addWidget(m_installAllBtn);
+
+    m_updateAllBtn = new QPushButton("Update All", this);
+    m_updateAllBtn->setToolTip("Update every extension with a newer index version");
+    connect(m_updateAllBtn, &QPushButton::clicked, this, &ExtensionManagerView::onUpdateAllClicked);
+    listHeader->addWidget(m_updateAllBtn);
+
+    layout->addLayout(listHeader);
     m_availableList = new QListWidget(this);
     m_availableList->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(m_availableList, &QListWidget::customContextMenuRequested, this, &ExtensionManagerView::onCustomContextMenuRequested);
     UiUtils::applyListWidgetStyle(m_availableList);
-    layout->addWidget(m_availableList);
+    m_availableList->setSpacing(4);
+    layout->addWidget(m_availableList, 1);
 
     connect(m_availableList, &QListWidget::itemDoubleClicked, this, [this](QListWidgetItem *item) {
         QString pkgName = item->data(Qt::UserRole).toString();
@@ -68,30 +99,127 @@ void ExtensionManagerView::setupUi()
         long long indexCode = item->data(Qt::UserRole + 2).toLongLong();
 
         if (QMessageBox::question(this, "Install Extension", "Do you want to install " + item->text() + "?") == QMessageBox::Yes) {
-            // Basic download logic
-            QNetworkAccessManager *manager = new QNetworkAccessManager(this);
-            QNetworkReply *reply = manager->get(QNetworkRequest(QUrl(downloadUrl)));
-
-            connect(reply, &QNetworkReply::finished, this, [this, reply, pkgName, indexCode]() {
-                if (reply->error() == QNetworkReply::NoError) {
-                    QString dataDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
-                    QString extensionsPath = dataDir + "/extensions/" + pkgName + ".js";
-                    QDir().mkpath(dataDir + "/extensions");
-
-                    QFile file(extensionsPath);
-                    if (file.open(QIODevice::WriteOnly)) { // flawfinder: ignore
-                        file.write(reply->readAll());
-                        file.close();
-                        // Record the version and notify listeners so the source
-                        // hot-loads into the browse list without a restart.
-                        ExtensionManager::instance().recordInstalled(pkgName, indexCode);
-                        QMessageBox::information(this, "Success", "Extension installed. It is available immediately in Browse > Sources.");
-                    }
-                }
-                reply->deleteLater();
-            });
+            installPkg(pkgName, downloadUrl, indexCode, /*quiet=*/false);
         }
     });
+}
+
+void ExtensionManagerView::installPkg(const QString& pkg, const QString& url, long long code,
+                                      bool quiet, const std::function<void(bool)>& onDone)
+{
+    QNetworkAccessManager *manager = new QNetworkAccessManager(this);
+    QNetworkReply *reply = manager->get(QNetworkRequest(QUrl(url)));
+
+    connect(reply, &QNetworkReply::finished, this, [this, reply, pkg, code, quiet, onDone]() {
+        bool ok = false;
+        if (reply->error() == QNetworkReply::NoError) {
+            QString dataDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+            QString extensionsPath = dataDir + "/extensions/" + pkg + ".js";
+            QDir().mkpath(dataDir + "/extensions");
+
+            QFile file(extensionsPath);
+            if (file.open(QIODevice::WriteOnly)) { // flawfinder: ignore
+                file.write(reply->readAll());
+                file.close();
+                // Record the version and notify listeners so the source
+                // hot-loads into the browse list without a restart.
+                ExtensionManager::instance().recordInstalled(pkg, code);
+                ok = true;
+            }
+        }
+        if (ok && !quiet)
+            QMessageBox::information(this, "Success", "Extension installed. It is available immediately in Browse > Sources.");
+        else if (!ok && !quiet)
+            QMessageBox::warning(this, "Install Failed",
+                                 QStringLiteral("Could not install %1: %2")
+                                     .arg(pkg, reply->errorString()));
+        reply->deleteLater();
+        if (onDone) onDone(ok);
+    });
+}
+
+void ExtensionManagerView::onInstallAllClicked()
+{
+    if (m_batchRunning) return;
+    QList<BatchItem> items;
+    for (int i = 0; i < m_availableList->count(); ++i) {
+        QListWidgetItem *item = m_availableList->item(i);
+        const QString pkg = item->data(Qt::UserRole).toString();
+        if (ExtensionManager::instance().installedCode(pkg) > 0) continue; // already installed
+        items.append({pkg, item->data(Qt::UserRole + 1).toString(),
+                      item->data(Qt::UserRole + 2).toLongLong()});
+    }
+    if (items.isEmpty()) {
+        QMessageBox::information(this, "Install All", "Everything is already installed.");
+        return;
+    }
+    if (QMessageBox::question(this, "Install All",
+                              QStringLiteral("Install %1 extension(s)?").arg(items.size()),
+                              QMessageBox::Yes | QMessageBox::No) != QMessageBox::Yes)
+        return;
+    startBatch(items);
+}
+
+void ExtensionManagerView::onUpdateAllClicked()
+{
+    if (m_batchRunning) return;
+    QList<BatchItem> items;
+    for (int i = 0; i < m_availableList->count(); ++i) {
+        QListWidgetItem *item = m_availableList->item(i);
+        const QString pkg = item->data(Qt::UserRole).toString();
+        const long long indexCode = item->data(Qt::UserRole + 2).toLongLong();
+        if (indexCode <= ExtensionManager::instance().installedCode(pkg)) continue;
+        items.append({pkg, item->data(Qt::UserRole + 1).toString(), indexCode});
+    }
+    if (items.isEmpty()) {
+        QMessageBox::information(this, "Update All", "No updates available.");
+        return;
+    }
+    if (QMessageBox::question(this, "Update All",
+                              QStringLiteral("Update %1 extension(s)?").arg(items.size()),
+                              QMessageBox::Yes | QMessageBox::No) != QMessageBox::Yes)
+        return;
+    startBatch(items);
+}
+
+void ExtensionManagerView::startBatch(const QList<BatchItem>& items)
+{
+    m_batchQueue = items;
+    m_batchOk = 0;
+    m_batchFailed = 0;
+    m_batchRunning = true;
+    m_installAllBtn->setEnabled(false);
+    m_updateAllBtn->setEnabled(false);
+    processNextBatchItem();
+}
+
+void ExtensionManagerView::processNextBatchItem()
+{
+    if (m_batchQueue.isEmpty()) {
+        finishBatch();
+        return;
+    }
+    const BatchItem item = m_batchQueue.takeFirst();
+    // Sequential installs: one download at a time keeps the repo happy and
+    // makes the summary deterministic.
+    installPkg(item.pkg, item.url, item.code, /*quiet=*/true, [this](bool ok) {
+        if (ok) ++m_batchOk; else ++m_batchFailed;
+        processNextBatchItem();
+    });
+}
+
+void ExtensionManagerView::finishBatch()
+{
+    m_batchRunning = false;
+    m_installAllBtn->setEnabled(true);
+    m_updateAllBtn->setEnabled(true);
+    refreshAvailableExtensions();
+
+    QString summary = QStringLiteral("Installed %1 extension(s)").arg(m_batchOk);
+    if (m_batchFailed > 0)
+        summary += QStringLiteral(", %1 failed").arg(m_batchFailed);
+    summary += QStringLiteral(". They are available immediately in Browse > Sources.");
+    QMessageBox::information(this, m_batchFailed > 0 ? "Batch Finished (with errors)" : "Batch Finished", summary);
 }
 
 void ExtensionManagerView::onAddRepoClicked()
@@ -157,16 +285,25 @@ void ExtensionManagerView::refreshAvailableExtensions()
 
                     QWidget *row = new QWidget;
                     QHBoxLayout *rowLayout = new QHBoxLayout(row);
-                    rowLayout->setContentsMargins(4, 2, 8, 2);
-                    rowLayout->setSpacing(8);
+                    rowLayout->setContentsMargins(12, 8, 12, 8);
+                    rowLayout->setSpacing(12);
                     QLabel *nameLabel = new QLabel(displayName, row);
+                    QFont nameFont = nameLabel->font();
+                    nameFont.setPointSize(11);
+                    nameFont.setWeight(QFont::Medium);
+                    nameLabel->setFont(nameFont);
                     if (isTrusted) {
-                        nameLabel->setStyleSheet("color: #A3BE8C;"); // greenish for trusted
+                        nameLabel->setStyleSheet(QStringLiteral("color: %1;") // accent marks a trusted extension
+                    .arg(ThemeManager::instance().colors().primary.name()));
                     }
                     QPushButton *trustBtn = new QPushButton(isTrusted ? "Untrust" : "Trust", row);
                     trustBtn->setCursor(Qt::PointingHandCursor);
                     trustBtn->setToolTip("Trusted extensions may fetch from hosts other than their site");
-                    trustBtn->setFixedWidth(92); // keep the row stable across Trust/Untrust text
+                    trustBtn->setMinimumSize(112, 36); // keep the row stable and easy to click across Trust/Untrust text
+                    QFont btnFont = trustBtn->font();
+                    btnFont.setPointSize(10);
+                    btnFont.setWeight(QFont::Medium);
+                    trustBtn->setFont(btnFont);
                     const QString rowPkg = pkg;
                     connect(trustBtn, &QPushButton::clicked, this, [this, rowPkg]() {
                         bool trusted = ExtensionManager::instance().isTrusted(rowPkg);
@@ -175,10 +312,8 @@ void ExtensionManagerView::refreshAvailableExtensions()
                     });
                     rowLayout->addWidget(nameLabel, 1);
                     rowLayout->addWidget(trustBtn);
-                    // A bare size hint hugs the Trust button's own height,
-                    // which some widget styles compute tight; keep rows at a
-                    // readable minimum.
-                    item->setSizeHint(QSize(0, qMax(row->sizeHint().height(), 40)));
+                    // Keep rows at a comfortable, readable minimum height regardless of widget style.
+                    item->setSizeHint(QSize(0, qMax(row->sizeHint().height(), 56)));
                     m_availableList->setItemWidget(item, row);
                 }
             }
@@ -195,14 +330,19 @@ void ExtensionManagerView::onCustomContextMenuRequested(const QPoint& pos)
     QString pkg = item->data(Qt::UserRole).toString();
     bool isTrusted = ExtensionManager::instance().isTrusted(pkg);
 
-    QMenu menu(this);
-    QAction *trustAction = menu.addAction(isTrusted ? "Untrust Extension" : "Trust Extension");
-    
-    QAction *selectedAction = menu.exec(m_availableList->mapToGlobal(pos));
-    if (selectedAction == trustAction) {
-        ExtensionManager::instance().setTrusted(pkg, !isTrusted);
-        refreshAvailableExtensions(); // UI update
-    }
+    // popup() instead of exec(): no nested event loop on the view's stack, so
+    // a pending network reply that rebuilds the row list mid-menu is safe (the
+    // menu is parented to the view, not to the list items).
+    QMenu *menu = new QMenu(this);
+    menu->setAttribute(Qt::WA_DeleteOnClose);
+    QAction *trustAction = menu->addAction(isTrusted ? "Untrust Extension" : "Trust Extension");
+    connect(menu, &QMenu::triggered, menu, [this, pkg, isTrusted, trustAction](QAction *a) {
+        if (a == trustAction) {
+            ExtensionManager::instance().setTrusted(pkg, !isTrusted);
+            refreshAvailableExtensions(); // UI update
+        }
+    });
+    menu->popup(m_availableList->mapToGlobal(pos));
 }
 
 void ExtensionManagerView::mousePressEvent(QMouseEvent *event)

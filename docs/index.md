@@ -32,6 +32,13 @@ MihonQT aims to bring the best features of the Mihon Android app to the desktop,
 - **Tracking Services Integration:** Full OAuth sync for **AniList**, **MyAnimeList (MAL)**, and **MangaUpdates (Baka-Updates)** with automatic progress update, ratings (`★ 0.0 - 10.0`), and library pre-fill.
 - **Batch Chapter Management:** Range selection with <kbd>Shift</kbd> + Click, one-click "Mark previous chapters as read" (keeps target chapter unread so you can read it immediately), and bulk download/bookmarking.
 - **JavaScript Extensions:** HTML5-correct parsing (Gumbo) with CSS selectors, run off the UI thread.
+- **Mihon Android Backup Restore:** Import `.tachibk` backups exported from the Mihon Android app (favorites, read state, bookmarks, saved page, history, categories).
+- **Advanced Source Filters:** The Filters chip in Browse shapes searches and the listing itself — WeebCentral, HiperDex and MangaDex ship filters today.
+- **Living History & Updates:** Cover thumbnails, cover/title click opens the manga, selective clearing; both views refresh the moment you finish reading.
+- **Refresh From Source:** Re-fetch a manga's chapter list on demand (single-flight, off the UI thread).
+- **Reader Color Filters & Presets:** Grayscale / Invert / Warm page filters, one-tap presets (Day, Dim, Night, Sepia), custom brightness, `F11` fullscreen while reading.
+- **Update Checks:** Daily silent check plus manual "Check for updates" against GitHub Releases.
+- **Batch Extension Operations:** Install All / Update All from the extension repository.
 - **Dynamic Theming:** The Mihon Material 3 palettes (Mihon Default, Nord, Catppuccin, Tokyo Night, Dracula) plus AMOLED.
 - **Multi-threaded Download Manager:** Fast and robust chapter downloads for offline reading.
 - **Global Security Policies:** Enforce HTTPS and restrict untrusted extension network access.

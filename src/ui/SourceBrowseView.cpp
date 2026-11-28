@@ -7,6 +7,71 @@
 #include <QKeyEvent>
 #include <QResizeEvent>
 #include <QScrollArea>
+#include <QDialog>
+#include <QComboBox>
+#include <QCheckBox>
+#include <QLineEdit>
+#include <QFrame>
+#include <QIcon>
+#include <QPushButton>
+
+// --- Advanced source filters (Mihon parity) --------------------------------
+// Contract with the JS extension (mirrors Mihon's filter model, string
+// types so the descriptor reads naturally in JS):
+//   { type: "header"|"separator", name? }               non-input
+//   { type: "text",     name, default? }                value: string
+//   { type: "select",   name, values: [..], default? }  value: int index
+//   { type: "checkbox", name, default? }                value: bool
+//   { type: "tristate", name, default? }                value: 0 ignore / 1 include / 2 exclude
+//   { type: "sort",     name, values: [..], defaultAscending? } value: {index, ascending}
+//   { type: "group",    name, filters: [..] }           flattened in order
+// The state passed to getSearchManga(query, page, filters) is the same
+// array, entry-for-entry, each input entry carrying its "value".
+namespace {
+
+QVariantMap asFilterMap(const QVariant& v)
+{
+    return v.canConvert<QVariantMap>() ? v.toMap() : QVariantMap();
+}
+
+QVariant initialFilterValue(const QVariantMap& desc)
+{
+    const QString type = desc.value("type").toString();
+    if (type == QLatin1String("text"))
+        return desc.value("default").toString();
+    if (type == QLatin1String("select")) {
+        const int def = desc.value("default", 0).toInt();
+        return def;
+    }
+    if (type == QLatin1String("checkbox"))
+        return desc.value("default", false).toBool();
+    if (type == QLatin1String("tristate"))
+        return desc.value("default", 0).toInt();
+    if (type == QLatin1String("sort"))
+        return QVariantMap{{"index", 0},
+                           {"ascending", desc.value("defaultAscending", false).toBool()}};
+    return QVariant(); // header / separator / unknown
+}
+
+// Flatten the descriptor list: groups contribute their child filters in
+// order. Returns one flat list of input descriptors (headers/separators
+// kept for UI layout).
+QVariantList flattenFilterDescriptors(const QVariantList& descriptors)
+{
+    QVariantList out;
+    for (const QVariant& v : descriptors) {
+        const QVariantMap desc = asFilterMap(v);
+        if (desc.value("type").toString() == QLatin1String("group")) {
+            out.append(QVariantMap{{"type", "header"}, {"name", desc.value("name").toString()}});
+            out.append(flattenFilterDescriptors(desc.value("filters").toList()));
+        } else {
+            out.append(desc);
+        }
+    }
+    return out;
+}
+
+} // namespace
 
 SourceBrowseView::SourceBrowseView(QWidget *parent)
     : QWidget(parent)
@@ -72,8 +137,16 @@ void SourceBrowseView::setupUi()
                                  "the cookies carry over to browsing");
     connect(m_siteWebViewBtn, &QPushButton::clicked, this, &SourceBrowseView::onOpenSiteWebView);
 
+    m_filterBtn = new QPushButton(this);
+    m_filterBtn->setIcon(QIcon(":/icons/filter.svg"));
+    m_filterBtn->setToolTip("Advanced filters");
+    m_filterBtn->setCursor(Qt::PointingHandCursor);
+    m_filterBtn->hide(); // shown when the source provides a filter list
+    connect(m_filterBtn, &QPushButton::clicked, this, &SourceBrowseView::onFiltersClicked);
+
     filterLayout->addWidget(m_popularBtn);
     filterLayout->addWidget(m_latestBtn);
+    filterLayout->addWidget(m_filterBtn);
     filterLayout->addStretch();
     filterLayout->addWidget(m_siteWebViewBtn);
     searchLayout->addLayout(filterLayout);
@@ -126,6 +199,7 @@ void SourceBrowseView::restyle()
              c.secondaryContainer.name(), c.onSecondaryContainer.name());
     m_popularBtn->setStyleSheet(chipQss);
     m_latestBtn->setStyleSheet(chipQss);
+    if (m_filterBtn) m_filterBtn->setStyleSheet(chipQss);
 }
 
 void SourceBrowseView::mousePressEvent(QMouseEvent *event)
@@ -143,6 +217,7 @@ void SourceBrowseView::setSource(SourceBase *source)
     if (m_source) {
         m_sourceNameLabel->setText(m_source->name());
         m_latestBtn->setVisible(m_source->supportsLatest());
+        loadFilterDescriptors();
         onPopularClicked(); // Default to popular
     }
 }
@@ -185,6 +260,220 @@ void SourceBrowseView::onLatestClicked()
     startFetch(Mode::Latest, 1);
 }
 
+// --- Advanced source filters ------------------------------------------------
+
+void SourceBrowseView::loadFilterDescriptors()
+{
+    m_filterDescriptors.clear();
+    m_filterState.clear();
+    if (!m_source) {
+        rebuildFilterButton();
+        return;
+    }
+    m_filterDescriptors = flattenFilterDescriptors(m_source->getFilterList());
+    // Seed the state with every entry at its default value; entries carry
+    // their descriptor fields plus "value", so the extension reads the same
+    // array it returned from getFilterList() with values filled in.
+    for (const QVariant& v : m_filterDescriptors) {
+        QVariantMap stateEntry = asFilterMap(v);
+        stateEntry.insert("value", initialFilterValue(stateEntry));
+        m_filterState.append(stateEntry);
+    }
+    rebuildFilterButton();
+}
+
+void SourceBrowseView::rebuildFilterButton()
+{
+    if (!m_filterBtn) return;
+    m_filterBtn->setVisible(!m_filterDescriptors.isEmpty());
+    m_filterBtn->setText(filtersChanged() ? QStringLiteral("Filters •") : QStringLiteral("Filters"));
+}
+
+bool SourceBrowseView::filtersChanged() const
+{
+    if (m_filterState.size() != m_filterDescriptors.size()) return true;
+    for (int i = 0; i < m_filterState.size(); ++i) {
+        const QVariantMap stateEntry = m_filterState[i].toMap();
+        const QVariant current = stateEntry.value("value");
+        const QVariant initial = initialFilterValue(stateEntry);
+        if (current.typeId() != initial.typeId()) return true;
+        if (current != initial) return true;
+    }
+    return false;
+}
+
+// Filter sheet: a modal dialog built dynamically from the descriptor list.
+// Apply writes the editors' values back into m_filterState and re-runs the
+// search when one is active; Reset restores the descriptor defaults.
+void SourceBrowseView::onFiltersClicked()
+{
+    if (!m_source || m_filterDescriptors.isEmpty()) return;
+
+    QDialog dialog(this);
+    dialog.setWindowTitle(QStringLiteral("Filters — %1").arg(m_source->name()));
+    dialog.setModal(true);
+    dialog.setMinimumWidth(380);
+
+    QVBoxLayout *outerLayout = new QVBoxLayout(&dialog);
+    QScrollArea *scroll = new QScrollArea(&dialog);
+    scroll->setWidgetResizable(true);
+    scroll->setFrameShape(QFrame::NoFrame);
+    QWidget *form = new QWidget(&dialog);
+    QVBoxLayout *formLayout = new QVBoxLayout(form);
+    formLayout->setContentsMargins(12, 12, 12, 12);
+    formLayout->setSpacing(10);
+
+    struct Editor {
+        QString type;
+        QVariantMap desc;
+        QWidget *widget = nullptr;
+    };
+    QList<Editor> editors;
+
+    const M3Colors& c = ThemeManager::instance().colors();
+    auto headerStyle = QStringLiteral("font-weight: 600; color: %1; background: transparent;")
+                           .arg(c.onSurfaceVariant.name());
+
+    for (int i = 0; i < m_filterDescriptors.size(); ++i) {
+        const QVariantMap desc = m_filterDescriptors[i].toMap();
+        const QString type = desc.value("type").toString();
+        const QString name = desc.value("name").toString();
+        const QVariant current = m_filterState.size() == m_filterDescriptors.size()
+            ? m_filterState[i].toMap().value("value")
+            : initialFilterValue(desc);
+
+        if (type == QLatin1String("header")) {
+            QLabel *label = new QLabel(name, form);
+            label->setStyleSheet(headerStyle);
+            formLayout->addWidget(label);
+            continue;
+        }
+        if (type == QLatin1String("separator")) {
+            QFrame *line = new QFrame(form);
+            line->setFrameShape(QFrame::HLine);
+            line->setFrameShadow(QFrame::Sunken);
+            formLayout->addWidget(line);
+            continue;
+        }
+
+        Editor editor{type, desc, nullptr};
+        if (type == QLatin1String("text")) {
+            QLineEdit *edit = new QLineEdit(current.toString(), form);
+            edit->setPlaceholderText(name);
+            formLayout->addWidget(edit);
+            editor.widget = edit;
+        } else if (type == QLatin1String("select")) {
+            formLayout->addWidget(new QLabel(name, form));
+            QComboBox *combo = new QComboBox(form);
+            const QStringList values = desc.value("values").toStringList();
+            combo->addItems(values);
+            const int idx = current.toInt();
+            combo->setCurrentIndex(idx >= 0 && idx < combo->count() ? idx : 0);
+            formLayout->addWidget(combo);
+            editor.widget = combo;
+        } else if (type == QLatin1String("checkbox")) {
+            QCheckBox *check = new QCheckBox(name, form);
+            check->setChecked(current.toBool());
+            formLayout->addWidget(check);
+            editor.widget = check;
+        } else if (type == QLatin1String("tristate")) {
+            // Mihon TriState: unchecked = ignore, partial = include, checked = exclude
+            QCheckBox *check = new QCheckBox(name, form);
+            check->setTristate(true);
+            const int stateValue = current.toInt();
+            check->setCheckState(stateValue == 1 ? Qt::PartiallyChecked
+                                : stateValue == 2 ? Qt::Checked
+                                                  : Qt::Unchecked);
+            formLayout->addWidget(check);
+            editor.widget = check;
+        } else if (type == QLatin1String("sort")) {
+            formLayout->addWidget(new QLabel(name, form));
+            QHBoxLayout *row = new QHBoxLayout();
+            QComboBox *combo = new QComboBox(form);
+            combo->addItems(desc.value("values").toStringList());
+            QVariantMap sortValue = current.toMap();
+            combo->setCurrentIndex(sortValue.value("index", 0).toInt());
+            QPushButton *orderBtn = new QPushButton(
+                sortValue.value("ascending", false).toBool() ? "Ascending" : "Descending", form);
+            orderBtn->setCheckable(true);
+            orderBtn->setChecked(sortValue.value("ascending", false).toBool());
+            connect(orderBtn, &QPushButton::toggled, orderBtn, [orderBtn](bool up) {
+                orderBtn->setText(up ? "Ascending" : "Descending");
+            });
+            row->addWidget(combo, 1);
+            row->addWidget(orderBtn);
+            formLayout->addLayout(row);
+            // Composite editor: combo + button; packed via a container.
+            QWidget *container = new QWidget(form);
+            container->setLayout(new QVBoxLayout());
+            container->layout()->setContentsMargins(0, 0, 0, 0);
+            // store the pair on the container for value extraction
+            container->setProperty("sortCombo", QVariant::fromValue(combo));
+            container->setProperty("sortOrder", QVariant::fromValue(orderBtn));
+            editor.widget = container;
+        }
+
+        if (editor.widget) editors.append(editor);
+    }
+    formLayout->addStretch();
+    scroll->setWidget(form);
+    outerLayout->addWidget(scroll);
+
+    QHBoxLayout *buttons = new QHBoxLayout();
+    QPushButton *resetBtn = new QPushButton("Reset", &dialog);
+    QPushButton *applyBtn = new QPushButton("Apply", &dialog);
+    applyBtn->setDefault(true);
+    buttons->addWidget(resetBtn);
+    buttons->addStretch();
+    buttons->addWidget(applyBtn);
+    outerLayout->addLayout(buttons);
+
+    connect(resetBtn, &QPushButton::clicked, &dialog, [&dialog]() {
+        dialog.done(QDialog::Accepted + 1); // Reset: restore defaults, re-search
+    });
+    connect(applyBtn, &QPushButton::clicked, &dialog, [this, &dialog, editors]() {
+        // Editors were created in the same order as the input descriptors,
+        // so write their values back row-for-row.
+        int editorRow = 0;
+        for (int i = 0; i < m_filterState.size(); ++i) {
+            QVariantMap stateEntry = m_filterState[i].toMap();
+            const QString type = stateEntry.value("type").toString();
+            if (type == QLatin1String("header") || type == QLatin1String("separator")) continue;
+            const Editor& editor = editors[editorRow++];
+            QVariant value;
+            if (editor.type == QLatin1String("text")) {
+                value = static_cast<QLineEdit *>(editor.widget)->text();
+            } else if (editor.type == QLatin1String("select")) {
+                value = static_cast<QComboBox *>(editor.widget)->currentIndex();
+            } else if (editor.type == QLatin1String("checkbox")) {
+                value = static_cast<QCheckBox *>(editor.widget)->isChecked();
+            } else if (editor.type == QLatin1String("tristate")) {
+                const Qt::CheckState cs = static_cast<QCheckBox *>(editor.widget)->checkState();
+                value = cs == Qt::PartiallyChecked ? 1 : cs == Qt::Checked ? 2 : 0;
+            } else if (editor.type == QLatin1String("sort")) {
+                QComboBox *combo = editor.widget->property("sortCombo").value<QComboBox *>();
+                QPushButton *orderBtn = editor.widget->property("sortOrder").value<QPushButton *>();
+                value = QVariantMap{{"index", combo ? combo->currentIndex() : 0},
+                                    {"ascending", orderBtn ? orderBtn->isChecked() : false}};
+            }
+            stateEntry.insert("value", value);
+            m_filterState[i] = stateEntry;
+        }
+        rebuildFilterButton();
+        dialog.done(QDialog::Accepted); // Apply: re-search
+    });
+
+    const int result = dialog.exec();
+    // Either Apply or Reset re-runs the listing (Mihon behaviour): with a
+    // query it re-searches; without one it searches the empty query so the
+    // filters shape the browse list itself. Plain close leaves the stored
+    // state untouched.
+    const bool stateTouched = (result == QDialog::Accepted || result == QDialog::Accepted + 1);
+    if (stateTouched && !m_watcher.isRunning()) {
+        onSearchTriggered();
+    }
+}
+
 // Fetch one page of the current listing. Page 1 shows the full-screen
 // progress UI and replaces the grid; later pages append silently so the
 // listing loads continuously like the Android app.
@@ -213,12 +502,18 @@ void SourceBrowseView::startFetch(Mode mode, int page)
             return src->getLatestUpdates(page);
         });
         break;
-    case Mode::Search:
+    case Mode::Search: {
         if (m_fullScreenLoad) m_statusLabel->setText(QString("Searching \"%1\"...").arg(query));
-        future = QtConcurrent::run([src, query, page]() {
+        // Only hand the filter array over when the user actually changed
+        // something — plain searches keep the exact legacy call shape.
+        const bool useFilters = filtersChanged();
+        const QVariantList state = m_filterState;
+        future = QtConcurrent::run([src, query, page, useFilters, state]() {
+            if (useFilters) return src->getSearchManga(query, page, state);
             return src->getSearchManga(query, page);
         });
         break;
+    }
     }
 
     if (m_fullScreenLoad) {

@@ -4,6 +4,7 @@
 #include <QWidget>
 #include <QListWidget>
 #include <QListWidgetItem>
+#include <QLabel>
 
 #include "source/SourceManager.h"
 
@@ -23,8 +24,10 @@ private slots:
 
 private:
     void setupUi();
+    void restyle();
     SourceManager *m_sourceManager;
     QListWidget *m_sourceListWidget;
+    QLabel *m_titleLabel = nullptr;
 };
 
 #endif // SOURCELISTVIEW_H
