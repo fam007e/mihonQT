@@ -315,8 +315,9 @@ void ThemeManager::setNativeStyle(const QString& styleKey)
 // observed as a fully black menu under a light native style. A stylesheet
 // can't fix that here: any non-empty application stylesheet makes Qt wrap
 // every widget in QStyleSheetStyle, which would defeat the native style
-// entirely. A QProxyStyle can instead force the affected popup classes
-// opaque while forwarding everything else to the real style untouched.
+// entirely. A QProxyStyle can instead rebuild the affected popups' palettes
+// from the application palette while forwarding everything else to the real
+// style untouched.
 class PopupOpacityProxyStyle : public QProxyStyle
 {
 public:
@@ -332,14 +333,21 @@ public:
             return;
         widget->setAttribute(Qt::WA_TranslucentBackground, false);
         widget->setAutoFillBackground(true);
+
+        // Translucent themes encode popup transparency INSIDE the palette —
+        // typically black with alpha 0. Forcing alpha 255 on those colors
+        // turned menus solid black. The correct source of truth is the
+        // application palette: under a native style it IS the desktop's
+        // palette, the same colors every other native menu uses. Adopt it,
+        // fully opaque, for every role a menu paints with.
         QPalette pal = widget->palette();
-        // Themes that ask for translucent popups do it through translucent
-        // palette colors; make the popup's own colors opaque so there is
-        // always a painted surface under the style's decoration.
-        for (QPalette::ColorRole role : { QPalette::Window, QPalette::Base }) {
-            QColor color = pal.color(role);
-            color.setAlpha(255);
-            pal.setColor(role, color);
+        const QPalette &app = QApplication::palette();
+        const auto opaque = [](const QColor &c) { QColor o = c; o.setAlpha(255); return o; };
+        for (QPalette::ColorRole role : { QPalette::Window, QPalette::Base,
+                                          QPalette::Button, QPalette::ButtonText,
+                                          QPalette::WindowText, QPalette::Text,
+                                          QPalette::Highlight, QPalette::HighlightedText }) {
+            pal.setColor(role, opaque(app.color(role)));
         }
         widget->setPalette(pal);
     }
