@@ -1,0 +1,3 @@
+; Windows application icon for MihonQT.exe (compiled from the .ico by the
+; resource compiler; resource id 1 = the explorer/shortcut icon).
+1 ICON "mihonqt.ico"

@@ -21,6 +21,9 @@ OutputBaseFilename=MihonQT-Setup-{VERSION}
 Compression=lzma2
 SolidCompression=yes
 ArchitecturesInstallIn64BitMode=x64compatible
+; The converted docs/logo.png (packaging/windows/mihonqt.ico) also lives in
+; MihonQT.exe via the .rc — shortcuts and Add/Remove Programs inherit it.
+SetupIconFile=mihonqt.ico
 UninstallDisplayIcon={app}\MihonQT.exe
 ; The portable zip remains the escape hatch for users who want a green folder.
 
