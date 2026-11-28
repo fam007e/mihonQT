@@ -296,7 +296,7 @@ bool SourceBrowseView::filtersChanged() const
         const QVariantMap stateEntry = m_filterState[i].toMap();
         const QVariant current = stateEntry.value("value");
         const QVariant initial = initialFilterValue(stateEntry);
-        if (current.type() != initial.type()) return true;
+        if (current.typeId() != initial.typeId()) return true;
         if (current != initial) return true;
     }
     return false;
