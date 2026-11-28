@@ -232,7 +232,8 @@ void LibraryView::applyFilters()
             continue;
 
         QString langBadge = (manga.source() == 0) ? QStringLiteral("Local") : QString();
-        MangaCoverCard *card = new MangaCoverCard(manga, unread, downloadCount, langBadge, m_contentWidget);
+        MangaCoverCard *card = new MangaCoverCard(manga, unread, downloadCount, langBadge,
+                                                  chaps.size(), m_contentWidget);
         connect(card, &MangaCoverCard::clicked, this, &LibraryView::mangaSelected);
         m_cards.append(card);
     }

@@ -18,7 +18,7 @@ class MangaCoverCard : public QFrame
 public:
     explicit MangaCoverCard(const Manga& manga, int unreadCount = 0,
                             int downloadCount = 0, const QString& languageBadge = QString(),
-                            QWidget *parent = nullptr);
+                            int totalChapters = 0, QWidget *parent = nullptr);
 
     void setUnreadCount(int count);
     void setDownloadCount(int count);
@@ -44,6 +44,7 @@ private:
     Manga m_manga;
     int m_unreadCount;
     int m_downloadCount;
+    int m_totalChapters;
     QString m_languageBadge;
 
     static constexpr int CoverW = 120;
