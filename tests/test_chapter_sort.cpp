@@ -1,6 +1,7 @@
 #include <QTest>
 #include <QObject>
 #include <algorithm>
+#include <limits>
 #include "../src/model/Chapter.h"
 #include "../src/model/Manga.h"
 #include "../src/model/ChapterSort.h"
@@ -126,6 +127,15 @@ void TestChapterSort::testStrictWeakOrdering()
     if (comp(c3, c2) && comp(c2, c1)) {
         QVERIFY(comp(c3, c1));
     }
+
+    // 4. NaN chapter numbers must still obey strict weak ordering
+    Manga numManga;
+    numManga.setChapterFlags(Manga::CHAPTER_SORTING_NUMBER);
+    auto numComp = getChapterComparator(numManga, true);
+    const double nanVal = std::numeric_limits<double>::quiet_NaN();
+    Chapter cNan(4, 1, "/nan", "Prologue", "", false, false, 0, nanVal, 0, 0, 0, 0, 0, 0);
+    QVERIFY(!numComp(cNan, cNan));
+    QVERIFY(!(numComp(cNan, c1) && numComp(c1, cNan)));
 }
 
 QTEST_MAIN(TestChapterSort)

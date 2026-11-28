@@ -7,6 +7,7 @@
 
 // Forward declaration of Chapter model
 class Chapter;
+class SChapter;
 
 class ChapterRepository
 {
@@ -16,6 +17,7 @@ public:
     // CRUD operations
     bool insertChapter(const Chapter& chapter);
     bool updateChapter(const Chapter& chapter);
+    bool syncChapters(long mangaId, const QList<SChapter>& sChapters);
     Chapter getChapterById(long id);
     QList<Chapter> getChaptersByMangaId(long mangaId);
     int getUnreadCountByMangaId(long mangaId); // NEW

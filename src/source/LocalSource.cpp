@@ -347,10 +347,12 @@ QList<SChapter> LocalSource::getChapterList(const Manga& manga)
         qWarning() << "Unsupported manga file type or format for direct manga file:" << manga.url();
     }
 
-    // Sort chapters by chapterNumber or natural sort of name
+    // Sort chapters newest-first (source_order 0 = newest, matching ChapterSort.h and Android Mihon)
     std::sort(chapters.begin(), chapters.end(), [](const SChapter& a, const SChapter& b) {
-        // Handle potential non-numeric chapter names for sorting, or use default chapterNumber
-        return a.chapterNumber() < b.chapterNumber();
+        if (a.chapterNumber() != b.chapterNumber()) {
+            return a.chapterNumber() > b.chapterNumber();
+        }
+        return QString::compare(a.name(), b.name(), Qt::CaseInsensitive) > 0;
     });
 
     qDebug() << "LocalSource::getChapterList returning" << chapters.size() << "chapters.";
