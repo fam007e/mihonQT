@@ -43,8 +43,11 @@ void MangaListView::setupUi()
 
 void MangaListView::populateManga(const QList<Manga>& mangaList)
 {
-    // Clear existing cards
-    qDeleteAll(m_cards);
+    // Clear existing cards. Deferred: a card's click handler may be running
+    // right now (click -> onMangaSelected), so synchronous deletion would
+    // leave the sender dangling.
+    for (MangaCoverCard *card : m_cards)
+        card->deleteLater();
     m_cards.clear();
 
     m_mangaList = mangaList;

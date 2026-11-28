@@ -238,8 +238,14 @@ void MangaCoverCard::setCoverImage(const QPixmap& pixmap)
 
 void MangaCoverCard::mousePressEvent(QMouseEvent *event)
 {
-    if (event->button() == Qt::LeftButton)
+    if (event->button() == Qt::LeftButton) {
+        // The receiver may synchronously rebuild the grid and delete this
+        // card (click -> onMangaSelected -> refreshLibrary) — do not touch
+        // members or the base class afterwards.
         emit clicked(m_manga);
+        event->accept();
+        return;
+    }
     QFrame::mousePressEvent(event);
 }
 
