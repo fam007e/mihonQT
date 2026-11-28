@@ -1,4 +1,5 @@
 #include "BackupManager.h"
+#include "AndroidBackup.h"
 #include "../database/MangaRepository.h"
 #include "../database/ChapterRepository.h"
 #include "../database/CategoryRepository.h"
@@ -166,6 +167,14 @@ QJsonArray BackupManager::exportHistory()
 
 bool BackupManager::importBackup(const QString& filePath)
 {
+    // Route Android backups (.tachibk = gzip protobuf) to the dedicated
+    // restore path; everything else stays JSON.
+    QFile probe(filePath);
+    const bool isGzip = probe.open(QIODevice::ReadOnly)
+        && probe.peek(2) == QByteArray("\x1f\x8b", 2);
+    if (isGzip || filePath.endsWith(".tachibk", Qt::CaseInsensitive))
+        return restoreFromAndroidBackup(filePath);
+
     QFile file(filePath);
     if (!file.open(QIODevice::ReadOnly)) { // flawfinder: ignore
         emit importFailed("Could not open file: " + file.errorString());
@@ -183,6 +192,167 @@ bool BackupManager::importBackup(const QString& filePath)
     }
 
     return restoreFromBackup(doc.object());
+}
+
+// Restore a Mihon Android backup (.tachibk): manga metadata + favorite state,
+// chapters with read/bookmark/lastPageRead, reading history and categories.
+// Manga are matched by (source id, url) like Mihon does; chapter read state
+// merges (OR flags, max last page) and never regresses an existing entry.
+bool BackupManager::restoreFromAndroidBackup(const QString& filePath)
+{
+    AndroidBackupData data;
+    QString err;
+    if (!parseAndroidBackup(filePath, data, err)) {
+        emit importFailed(err);
+        return false;
+    }
+
+    MangaRepository mangaRepo;
+    ChapterRepository chapterRepo;
+    CategoryRepository categoryRepo;
+    HistoryRepository historyRepo;
+
+    // Categories: insert missing ones by name, then map each backup category
+    // order value to a local category id (BackupManga.categories stores orders).
+    QHash<long long, long> localIdByOrder;
+    if (!data.categories.isEmpty()) {
+        const QList<Category> local = categoryRepo.getAllCategories();
+        QHash<QString, long> localIdByName;
+        int maxOrder = 0;
+        for (const Category& c : local) {
+            localIdByName.insert(c.name(), c.id());
+            maxOrder = qMax(maxOrder, c.order());
+        }
+        for (const AndroidBackupCategory& bc : data.categories) {
+            if (bc.name.isEmpty()) continue;
+            auto it = localIdByName.constFind(bc.name);
+            if (it != localIdByName.constEnd()) {
+                localIdByOrder.insert(bc.order, it.value());
+                continue;
+            }
+            Category cat;
+            cat.setName(bc.name);
+            cat.setOrder(++maxOrder); // append below existing categories
+            if (categoryRepo.insertCategory(cat)) {
+                localIdByName.insert(cat.name(), cat.id());
+                localIdByOrder.insert(bc.order, cat.id());
+            }
+        }
+    }
+
+    const long long now = QDateTime::currentSecsSinceEpoch();
+    const int total = data.mangas.size();
+    int done = 0, mangaCount = 0;
+
+    for (const AndroidBackupManga& am : data.mangas) {
+        emit progress(++done, total, am.title);
+
+        // Non-favorite entries (possible in legacy backups) carry no library
+        // data worth importing — Mihon only ever backs up favorites.
+        if (!am.favorite && am.url.isEmpty()) continue;
+
+        Manga existing = am.url.isEmpty() ? Manga()
+            : mangaRepo.getMangaByUrl(am.url, am.source);
+        long mangaId = existing.id();
+        if (mangaId <= 0) {
+            if (!am.favorite) continue; // never add non-favorites to the library
+            Manga m;
+            m.setSource(am.source);
+            m.setUrl(am.url);
+            m.setTitle(am.title.isEmpty() ? QStringLiteral("(untitled)") : am.title);
+            m.setAuthor(am.author);
+            m.setArtist(am.artist);
+            m.setDescription(am.description);
+            m.setGenre(am.genre.join(','));
+            m.setStatus(am.status);
+            m.setThumbnailUrl(am.thumbnailUrl);
+            m.setFavorite(true);
+            const long long dateAddedSecs =
+                am.dateAdded > 0 ? am.dateAdded / 1000 : am.favoriteModifiedAt;
+            m.setDateAdded(dateAddedSecs > 0 ? dateAddedSecs : now);
+            m.setInitialized(true);
+            if (!mangaRepo.insertManga(m)) continue;
+            mangaId = mangaRepo.getMangaByUrl(am.url, am.source).id();
+            if (mangaId <= 0) continue;
+        } else {
+            // Existing entry wins details (Mihon behavior); only adopt the
+            // favorite flag and fill in a missing favorite date.
+            if (am.favorite && !existing.favorite()) {
+                existing.setFavorite(true);
+                mangaRepo.updateManga(existing);
+            }
+            if (existing.dateAdded() <= 0) {
+                const long long dateAddedSecs =
+                    am.dateAdded > 0 ? am.dateAdded / 1000 : am.favoriteModifiedAt;
+                if (dateAddedSecs > 0) {
+                    existing.setDateAdded(dateAddedSecs);
+                    mangaRepo.updateManga(existing);
+                }
+            }
+        }
+        ++mangaCount;
+
+        // Chapters: merge by URL — OR the read/bookmark flags, keep the higher
+        // lastPageRead; insert chapters missing locally so history can map
+        // before the first source fetch.
+        const QList<Chapter> localChapters = chapterRepo.getChaptersByMangaId(mangaId);
+        QHash<QString, long> chapterIdByUrl;
+        QHash<QString, Chapter> localByUrl;
+        for (const Chapter& c : localChapters) {
+            chapterIdByUrl.insert(c.url(), c.id());
+            localByUrl.insert(c.url(), c);
+        }
+        for (const AndroidBackupChapter& ac : am.chapters) {
+            if (ac.url.isEmpty()) continue;
+            auto it = localByUrl.constFind(ac.url);
+            if (it != localByUrl.constEnd()) {
+                Chapter merged = it.value();
+                bool changed = false;
+                if (ac.read && !merged.isRead()) { merged.setIsRead(true); changed = true; }
+                if (ac.bookmark && !merged.bookmark()) { merged.setBookmark(true); changed = true; }
+                if (ac.lastPageRead > merged.lastPageRead()) {
+                    merged.setLastPageRead(ac.lastPageRead);
+                    changed = true;
+                }
+                if (changed) {
+                    merged.setLastModifiedAt(now);
+                    chapterRepo.updateChapter(merged);
+                }
+            } else {
+                const Chapter chapter(
+                    -1, mangaId, ac.url, ac.name, ac.scanlator,
+                    ac.read, ac.bookmark, ac.lastPageRead,
+                    ac.chapterNumber, ac.sourceOrder,
+                    ac.dateFetch / 1000, ac.dateUpload / 1000, now);
+                if (chapterRepo.insertChapter(chapter))
+                    chapterIdByUrl.insert(chapter.url(), chapter.id());
+            }
+        }
+
+        // History: keyed by chapter URL; Android stores millis, the local
+        // history table stores seconds.
+        for (const AndroidBackupHistory& ah : am.history) {
+            if (ah.lastRead <= 0 || ah.url.isEmpty()) continue;
+            auto it = chapterIdByUrl.constFind(ah.url);
+            if (it != chapterIdByUrl.constEnd())
+                historyRepo.upsertHistory(it.value(), ah.lastRead / 1000, ah.readDuration / 1000);
+        }
+
+        // Categories: orders resolve through the map built above; unmatched
+        // orders are dropped (same as Mihon).
+        if (!am.categories.isEmpty()) {
+            QList<long> ids;
+            for (long long order : am.categories) {
+                auto it = localIdByOrder.constFind(order);
+                if (it != localIdByOrder.constEnd() && !ids.contains(it.value()))
+                    ids.append(it.value());
+            }
+            if (!ids.isEmpty()) categoryRepo.setCategoriesForManga(mangaId, ids);
+        }
+    }
+
+    emit importComplete(mangaCount, data.categories.size());
+    return true;
 }
 
 bool BackupManager::restoreFromBackup(const QJsonObject& data)

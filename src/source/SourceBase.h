@@ -3,10 +3,12 @@
 
 #include <QString>
 #include <QList>
+#include <QVariant>
 #include <QObject> // Inherit from QObject for signals/slots and QJSEngine integration
 
 // Forward declarations for models
-class Manga; // From src/model/Manga.h
+#include "model/Manga.h" // complete type: the filter-override default body
+                         // below forwards a QList<Manga> by value
 class Chapter; // From src/model/Chapter.h
 #include "model/SChapter.h" // Include the correct SChapter definition
 
@@ -28,6 +30,21 @@ public:
     virtual QList<Manga> getPopularManga(int page) = 0;
     virtual QList<Manga> getLatestUpdates(int page) = 0;
     virtual QList<Manga> getSearchManga(const QString& query, int page) = 0;
+
+    // Advanced filter contract (optional, mirrors Mihon's filter list):
+    // an extension may expose getFilterList() — an array of filter
+    // descriptors, each an object with at least { type, name } — and accept a
+    // third `filters` argument on getSearchManga carrying the current states
+    // in the same order. Desktop defaults return no filters and forward plain
+    // searches; JS tolerates the extra argument, so older extensions are
+    // unaffected.
+    virtual QVariantList getFilterList() { return {}; }
+    virtual QList<Manga> getSearchManga(const QString& query, int page,
+                                        const QVariantList& filterState)
+    {
+        Q_UNUSED(filterState);
+        return getSearchManga(query, page);
+    }
 
     // Manga details related
     virtual Manga getMangaDetails(const Manga& manga) = 0;

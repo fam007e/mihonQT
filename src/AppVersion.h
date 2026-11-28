@@ -16,7 +16,7 @@ namespace AppVersion {
             "- Four sections: **Library** (manga, chapters, read, unread), **Reading state** (started, completed, categories), **Activity** (chapters read in the last 7 and 30 days, last-read date), and **Outside library** (browsed-only mangas and their chapters).\n"
             "- Counts are library-scoped: content synced while browsing but never added no longer inflates the numbers.\n\n"
             "### 📖 Reader\n"
-            "- **W** cycles reading modes (Webtoon → Right-to-Left → Left-to-Right) and leaves double-page mode to Webtoon.\n"
+            "- **W** toggles Webtoon mode (switches to Webtoon from any mode, or back to your default reading mode from Webtoon).\n"
             "- **Shift+D / Ctrl+D** toggles Double Page Spread — always manga-ordered (current page on the right, next on the left) from any reading mode.\n"
             "- Double-page is remembered per chapter: close mid-chapter and reopening resumes in double-page; a new chapter starts in your base reading mode again.\n"
             "- The reading direction decides which arrow key moves forward in the page count (Right in left-to-right, Left in right-to-left) — keys and tap zones, single or double page.\n\n"

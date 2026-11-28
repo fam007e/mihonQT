@@ -26,6 +26,9 @@ public:
     QList<Manga> getPopularManga(int page) override;
     QList<Manga> getLatestUpdates(int page) override;
     QList<Manga> getSearchManga(const QString& query, int page) override;
+    QVariantList getFilterList() override;
+    QList<Manga> getSearchManga(const QString& query, int page,
+                                const QVariantList& filterState) override;
     Manga getMangaDetails(const Manga& manga) override;
     QList<SChapter> getChapterList(const Manga& manga) override;
     QList<QString> getPageList(const Chapter& chapter) override;
@@ -40,7 +43,12 @@ private:
     bool m_supportsLatest = false;
     QString m_pkgName;
 
-    QJSValue callJsMethod(QJSEngine& engine, const QString& functionName, const QJSValueList& args = QJSValueList());
+    QJSValue callJsMethod(QJSEngine& engine, const QString& functionName,
+                          const QJSValueList& args = QJSValueList(), bool optional = false);
+    // Like callJsMethod but quiet when the script does not define the
+    // function — returns an invalid QJSValue instead of logging an error.
+    // Used for the optional filter contract.
+    QJSValue callJsMethodOptional(QJSEngine& engine, const QString& functionName, const QJSValueList& args = QJSValueList());
 };
 
 #endif // JAVASCRIPTSOURCE_H

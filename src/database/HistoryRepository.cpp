@@ -38,6 +38,20 @@ bool HistoryRepository::deleteHistory(long chapterId)
     return true;
 }
 
+bool HistoryRepository::deleteHistoryForManga(long mangaId)
+{
+    QSqlQuery query;
+    query.prepare("DELETE FROM history WHERE chapter_id IN "
+                  "(SELECT _id FROM chapters WHERE manga_id = :manga_id)");
+    query.bindValue(":manga_id", static_cast<qlonglong>(mangaId));
+
+    if (!query.exec()) {
+        qDebug() << "Error deleting history for manga:" << query.lastError().text();
+        return false;
+    }
+    return true;
+}
+
 bool HistoryRepository::deleteAllHistory()
 {
     QSqlQuery query;

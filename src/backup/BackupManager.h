@@ -20,6 +20,8 @@ public:
     // Import
     bool importBackup(const QString& filePath);
     bool restoreFromBackup(const QJsonObject& data);
+    // Restore a Mihon Android .tachibk backup (gzip protobuf)
+    bool restoreFromAndroidBackup(const QString& filePath);
 
     // Get backup info
     static QString getDefaultBackupPath();

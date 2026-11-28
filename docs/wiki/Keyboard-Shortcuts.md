@@ -47,7 +47,7 @@ current page on the right, the next page on the left).
 | `Left` / `Right` (or `A` / `D`) | Backward / forward in the page count (forward key follows the reading direction) |
 | `Up` / `Down` | Page step |
 | `Space` | Next page |
-| `W` | Cycle reading modes: Webtoon → Right-to-Left → Left-to-Right; from Double Page it exits to Webtoon |
+| `W` | Toggle between current reading mode and Webtoon (returns to your default reading mode from Webtoon) |
 | `Shift+D` / `Ctrl+D` | Toggle Double Page Spread (manga-ordered, works in every paged mode; remembered per chapter) |
 | `s` | Reader settings + overlay bars |
 | `Esc` | Close overlay, then leave the reader |

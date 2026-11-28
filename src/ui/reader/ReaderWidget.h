@@ -19,6 +19,7 @@
 class LocalSource;
 class ReaderSettingsOverlay;
 class ReaderBarsOverlay;
+class BrightnessOverlay; // BrightnessOverlay.h (included by ReaderWidget.cpp)
 class SourceManager; // Forward decl
 
 class ReaderWidget : public QWidget
@@ -48,6 +49,15 @@ public:
     };
     Q_ENUM(ScaleType)
 
+    // Page color filter (Mihon's grayscale/invert + a paper-like warm tint)
+    enum ColorFilter {
+        FilterNone = 0,
+        FilterGrayscale = 1,
+        FilterInvert = 2,
+        FilterWarm = 3
+    };
+    Q_ENUM(ColorFilter)
+
     explicit ReaderWidget(SourceManager* sourceManager, QWidget *parent = nullptr);
     ~ReaderWidget();
 
@@ -61,6 +71,7 @@ protected:
     void mousePressEvent(QMouseEvent *event) override;
     void resizeEvent(QResizeEvent *event) override;
     void showEvent(QShowEvent *event) override;
+    void hideEvent(QHideEvent *event) override;
 
     void showSettingsOverlay();
     void hideSettingsOverlay();
@@ -106,6 +117,16 @@ private:
     void onAutoWideDetectChanged(bool enabled);
     void onBrightnessChanged(int value);
     void applyBrightness();
+    QImage applyColorFilter(QImage image) const;
+    void onColorFilterChanged(int filter);
+    void onReaderPresetSelected(int brightness, int filter);
+    void refreshCurrentPages(); // re-render cached pages after a view setting changes
+    int m_colorFilter = FilterNone;
+    // Fullscreen is reader-scoped (Mihon parity): entering the reader applies
+    // the "reader/fullscreen" preference, leaving restores the window. F11
+    // toggles the preference live.
+    void applyWindowFullscreen();
+    bool m_fullscreenByPref = false;
     void updateBarsOverlay();
 
     struct SpreadInfo {
@@ -152,7 +173,7 @@ private:
 
     ReaderSettingsOverlay *m_settingsOverlay;
     ReaderBarsOverlay *m_barsOverlay = nullptr;
-    QWidget *m_brightnessOverlay = nullptr; // dim layer (custom brightness)
+    BrightnessOverlay *m_brightnessOverlay = nullptr; // dim layer (custom brightness)
     int m_brightness = 100;
     long m_currentChapterId = -1;
     bool m_showingTransition = false;

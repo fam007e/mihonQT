@@ -12,6 +12,7 @@
 #include "ui/SourceListView.h"
 #include "ui/MangaListView.h"
 #include "ui/LibraryView.h"
+#include "backup/BackupManager.h"
 #include "ui/UpdatesView.h"
 #include "ui/HistoryView.h"
 #include "ui/MangaDetailsView.h"
@@ -43,6 +44,7 @@
 #include <QListWidget>
 #include "ui/UiUtils.h"
 #include "config/PreferenceManager.h"
+#include "util/UpdateChecker.h"
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -134,12 +136,26 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_historyView, &HistoryView::resumeReading, this, [this](long mangaId, long chapterId) {
         showReader(mangaId, chapterId);
     });
+    // Clicking a history entry's cover/title opens the manga details screen.
+    connect(m_historyView, &HistoryView::mangaSelected, this, [this](long mangaId) {
+        const Manga manga = DatabaseManager::instance().mangaRepository().getMangaById(mangaId);
+        if (manga.id() > 0) onMangaSelected(manga);
+    });
 
 
     m_mangaDetailsView = new MangaDetailsView(this);
     connect(m_mangaDetailsView, &MangaDetailsView::chapterSelected, this, &MainWindow::onChapterSelected);
+    connect(m_mangaDetailsView, &MangaDetailsView::chaptersRefreshRequested,
+            this, &MainWindow::refreshChaptersFromSource);
+    connect(&m_refreshWatcher, &QFutureWatcher<QList<SChapter>>::finished,
+            this, &MainWindow::onChaptersRefreshFinished);
     connect(m_mangaDetailsView, &MangaDetailsView::backRequested, this, &MainWindow::onBackRequested);
     connect(m_mangaDetailsView, &MangaDetailsView::libraryStatusChanged, m_libraryView, &LibraryView::refreshLibrary);
+
+    // A finished backup restore (JSON or Mihon Android .tachibk) refreshes the
+    // library so newly restored favorites show up right away.
+    connect(&BackupManager::instance(), &BackupManager::importComplete,
+            m_libraryView, &LibraryView::refreshLibrary);
 
     // 5. Reader View
     m_readerWidget = new ReaderWidget(m_sourceManager, this);
@@ -251,6 +267,16 @@ MainWindow::MainWindow(QWidget *parent)
 
     // First-run onboarding or update changelog check
     QTimer::singleShot(50, this, &MainWindow::checkFirstRunOrUpdate);
+
+    // Daily silent update check (auto-updater lite): reports only when a
+    // newer GitHub release exists; manual check lives in More.
+    QTimer::singleShot(5000, this, [this]() {
+        const qint64 lastCheck = PreferenceManager::instance()
+                                     .value("updater/last_check_ms", 0).toLongLong();
+        if (QDateTime::currentMSecsSinceEpoch() - lastCheck < 24 * 60 * 60 * 1000)
+            return;
+        UpdateChecker::checkForUpdates(this, /*silent=*/true);
+    });
 }
 
 MainWindow::~MainWindow()
@@ -422,31 +448,8 @@ void MainWindow::onMangaSelected(const Manga& manga)
 
             // Now fetch and insert chapters for this new manga
             QList<SChapter> sChapters = source->getChapterList(dbManga);
-            int chapterOrder = 0;
-            QSqlDatabase::database().transaction();
-            QSet<QString> seenUrls;
-            int insertedCount = 0;
-            for (const SChapter& sChap : sChapters) {
-                if (seenUrls.contains(sChap.url())) continue;
-                seenUrls.insert(sChap.url());
-                Chapter chapter(
-                    -1, // id (will be assigned by DB)
-                    mangaIdToOpen,
-                    sChap.url(),
-                    sChap.name(),
-                    sChap.scanlator(),
-                    false, false, 0, // read, bookmark, lastPageRead
-                    sChap.chapterNumber(),
-                    chapterOrder++,
-                    QDateTime::currentSecsSinceEpoch(), // dateFetch
-                    sChap.dateUpload(),
-                    QDateTime::currentSecsSinceEpoch() // lastModifiedAt
-                );
-                chapterRepo.insertChapter(chapter);
-                insertedCount++;
-            }
-            QSqlDatabase::database().commit();
-            qDebug() << "Inserted" << insertedCount << "chapters for manga ID:" << mangaIdToOpen;
+            chapterRepo.syncChapters(mangaIdToOpen, sChapters);
+            qDebug() << "Synced" << sChapters.size() << "chapters for manga ID:" << mangaIdToOpen;
         } else {
             qWarning() << "Failed to insert new manga into database.";
             return;
@@ -454,31 +457,9 @@ void MainWindow::onMangaSelected(const Manga& manga)
     } else {
         qDebug() << "Manga already in DB with ID:" << mangaIdToOpen;
 
-        // Sync chapters anyway to catch new local files/updates
+        // Sync chapters to pick up new releases/local files and refresh source_order
         QList<SChapter> sChapters = source->getChapterList(dbManga);
-        QList<Chapter> existingChapters = chapterRepo.getChaptersByMangaId(mangaIdToOpen);
-
-        QSet<QString> existingUrls;
-        for (const Chapter& existing : existingChapters) {
-            existingUrls.insert(existing.url());
-        }
-
-        // Simple sync: add only those that don't exist by URL
-        QSqlDatabase::database().transaction();
-        for (const SChapter& sChap : sChapters) {
-            if (existingUrls.contains(sChap.url())) continue;
-            existingUrls.insert(sChap.url());
-
-            Chapter chapter(
-                -1, mangaIdToOpen, sChap.url(), sChap.name(), sChap.scanlator(),
-                false, false, 0, sChap.chapterNumber(),
-                existingChapters.size(), // Use current size as order
-                QDateTime::currentSecsSinceEpoch(), sChap.dateUpload(),
-                QDateTime::currentSecsSinceEpoch()
-            );
-            chapterRepo.insertChapter(chapter);
-        }
-        QSqlDatabase::database().commit();
+        chapterRepo.syncChapters(mangaIdToOpen, sChapters);
     }
 
     if (mangaIdToOpen != -1) {
@@ -495,6 +476,57 @@ void MainWindow::onMangaSelected(const Manga& manga)
 void MainWindow::onChapterSelected(const Manga& manga, const Chapter& chapter)
 {
     showReader(manga.id(), chapter.id());
+}
+
+// Details-view "Refresh" (Mihon parity): re-fetch the chapter list from the
+// source off the UI thread, then merge it via syncChapters (which preserves
+// read state, inserts new chapters and updates metadata).
+void MainWindow::refreshChaptersFromSource(const Manga& manga)
+{
+    if (m_refreshWatcher.isRunning()) return; // single-flight, like the spinner guard
+
+    SourceBase* source = m_sourceManager->getSourceById(manga.source());
+    if (!source) {
+        qWarning() << "Refresh: could not find source" << manga.source();
+        m_mangaDetailsView->endChaptersRefresh(-1);
+        return;
+    }
+
+    m_refreshManga = manga;
+    m_mangaDetailsView->beginChaptersRefresh();
+    m_refreshWatcher.setFuture(QtConcurrent::run([source, manga]() {
+        return source->getChapterList(manga);
+    }));
+}
+
+void MainWindow::onChaptersRefreshFinished()
+{
+    const QList<SChapter> chapters = m_refreshWatcher.result();
+    const long mangaId = m_refreshManga.id();
+    if (mangaId <= 0) {
+        m_mangaDetailsView->endChaptersRefresh(-1);
+        return;
+    }
+
+    ChapterRepository& chapterRepo = DatabaseManager::instance().chapterRepository();
+    const int before = chapterRepo.getChaptersByMangaId(mangaId).size();
+    chapterRepo.syncChapters(mangaId, chapters);
+    const int after = chapterRepo.getChaptersByMangaId(mangaId).size();
+
+    // Feedback lands on the details view only if it still shows this manga
+    // (the user may have navigated away while the fetch was running).
+    const bool sameManga = m_mangaDetailsView->currentMangaId() == mangaId;
+    if (sameManga) m_mangaDetailsView->refreshChapters();
+
+    if (chapters.isEmpty()) {
+        // syncChapters keeps existing chapters on empty source results; only
+        // report "No chapters found" (Mihon's no_chapters_error) for a truly
+        // empty list.
+        if (sameManga && before == 0) m_mangaDetailsView->endChaptersRefresh(-1);
+        else if (sameManga) m_mangaDetailsView->endChaptersRefresh(0);
+    } else if (sameManga) {
+        m_mangaDetailsView->endChaptersRefresh(qMax(0, after - before));
+    }
 }
 
 void MainWindow::onNavigationRequested(int index)
@@ -516,8 +548,14 @@ void MainWindow::onNavigationRequested(int index)
     }
 
     if (stackIndex != -1) {
+        // Views mirroring live database state refresh on entry, like the
+        // library: reading writes history/update rows that must show at once.
         if (stackIndex == 0) {
             m_libraryView->refreshLibrary();
+        } else if (stackIndex == 1) {
+            m_updatesView->refreshUpdates();
+        } else if (stackIndex == 2) {
+            m_historyView->refreshHistory();
         }
 
         // Don't track Details (6), Settings (5), Extensions (7/8), Downloads (9), or Stats (10) as a "base" navigation point
@@ -616,9 +654,14 @@ void MainWindow::onBackRequested()
         // Back from Reader -> Dashboard (shows last content)
         m_rootStack->setCurrentWidget(m_dashboardWidget);
         // Reading updates chapter read state and progress in the database;
-        // refresh the details view so the chapter list reflects it at once.
-        if (m_contentStack->currentWidget() == m_mangaDetailsView)
+        // refresh the view we land on so it reflects it at once.
+        if (m_contentStack->currentWidget() == m_mangaDetailsView) {
             m_mangaDetailsView->refreshChapters();
+        } else if (m_contentStack->currentWidget() == m_historyView) {
+            m_historyView->refreshHistory();
+        } else if (m_contentStack->currentWidget() == m_updatesView) {
+            m_updatesView->refreshUpdates();
+        }
     } else {
         // We are in Dashboard. Check Content Stack.
         int currentIdx = m_contentStack->currentIndex();

@@ -7,6 +7,8 @@
 #include <QJSEngine> // Include QJSEngine
 #include <QTabWidget>
 #include <QMenu>
+#include <QFutureWatcher>
+#include <QtConcurrent/QtConcurrentRun>
 
 #include "ui/reader/ReaderWidget.h"
 #include "source/SourceManager.h" // Include SourceManager
@@ -14,6 +16,7 @@
 #include "network/NetworkAccessManager.h" // Include NetworkAccessManager
 #include "source/JavascriptSource.h" // Include JavascriptSource
 #include "model/Manga.h" // Include for signal/slot
+#include "model/SChapter.h" // refresh-from-source watcher type
 #include "model/Chapter.h" // [NEW]
 #include "ui/SourceListView.h"
 #include "ui/SourceBrowseView.h"
@@ -45,6 +48,8 @@ private slots:
     void onMangaSelected(const Manga& manga);   // Slot for when a manga is selected
     void onChapterSelected(const Manga& manga, const Chapter& chapter); // [NEW]
     void onBackRequested(); // [NEW]
+    void refreshChaptersFromSource(const Manga& manga); // details-view refresh action
+    void onChaptersRefreshFinished();
     void onLocalMangaPathChanged(const QString& newPath);
     void onNavigationRequested(int index);
     void onRequestNextChapter(long currentChapterId);
@@ -78,6 +83,10 @@ private:
     SourceManager *m_sourceManager;
     int m_lastContentIndex = 0;
     long m_currentSourceId = -1; // [NEW] Track current source
+
+    // Details-view "Refresh from source" (fetch off the UI thread, sync on finish)
+    QFutureWatcher<QList<SChapter>> m_refreshWatcher;
+    Manga m_refreshManga;
 
     // Navigation
     QTabWidget *m_mainTabWidget; // [NEW] Top-level tabs (Library, Browse)

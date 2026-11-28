@@ -1,6 +1,6 @@
 # Roadmap: Porting Mihon to Qt for Desktop (macOS, Linux, Windows)
 
-This document outlines the progress of porting Mihon to a cross-platform desktop application using Qt 6. Last updated: 2026-11-20, for the v0.4.0-alpha release.
+This document outlines the progress of porting Mihon to a cross-platform desktop application using Qt 6. Last updated: 2026-11-27, for the v0.4.0-alpha cycle.
 
 ## 🏁 Current Status: Alpha
 All core logic and the main UI are implemented and functional. Prebuilt binaries for Linux, Windows and macOS are published on GitHub Releases.
@@ -36,20 +36,21 @@ All core logic and the main UI are implemented and functional. Prebuilt binaries
 - [x] HTML5 Parsing (Gumbo with CSS selector engine)
 - [x] Download Manager (multi-threaded, cancellation, binary caching of covers)
 - [x] Async Browsing UI (non-blocking fetches with progress)
-- [ ] Advanced Online Source Features (filtering, search categories)
-- [ ] Batch extension install / update flow
+- [ ] Advanced Online Source Features (filtering, search categories) — filter contract shipped: optional `getFilterList()` + filtered-search overloads on the source API, backward-compatible with existing extensions and contract-tested; remaining: filter UI sheet in Browse and filter adoption in the JS extension templates
+- [x] Batch extension install / update flow ("Install All" / "Update All" in the extension manager, sequential installs with a single summary)
 
 ## 🚧 Phase 4: Advanced Features & Deployment
 **Status: In Progress**
 - [x] Extension Repository System (external repo support; default repo is the generated `repo-qt` branch of [fam007e/extensions-source](https://github.com/fam007e/extensions-source/tree/repo-qt) — JS sources + index.min.json built by CI, seeded with WeebCentral, Toonily, ManhuaUS, HiperDex, Webtoons.com, MangaDex)
+- [x] Batch extension operations ("Install All" / "Update All" in the extension manager, sequential installs with a single summary)
 - [x] Statistics Dashboard (library overview, reading state, activity from reading history, outside-library tracking)
 - [x] Native Widget Style Support (System default, Breeze, Oxygen, Kvantum, Fusion — issue #17)
-- [x] Backup & Restore
+- [x] Backup & Restore (mihonQT JSON backup, plus restore of Mihon Android `.tachibk` backups — gzip protobuf parser with manga/chapter/history/category restore)
 - [x] CI/CD Pipeline (Windows, Linux, macOS matrix)
 - [x] Release Pipeline (tagged builds with per-platform artifacts — Linux standalone binary, AppImage, deb, rpm, pkg.tar.zst; Windows bundle zip; macOS dmg)
 - [x] Documentation & FAQ (site + wiki)
 - [x] Code Scanning (CodeQL, Flawfinder) and libFuzzer fuzzing
 - [x] Tracking Services (AniList, MyAnimeList, MangaUpdates — OAuth2/PKCE auth, progress auto-sync, rating/score updates, and local pre-fill)
-- [ ] Full Internationalization (i18n)
-- [ ] Auto-Updater for Desktop
-- [ ] Reader color filters and custom brightness presets
+- [ ] Full Internationalization (i18n) — deferred until the feature set stabilizes: wrapping every UI string now churns the whole widget layer for an English-only alpha
+- [ ] Auto-Updater for Desktop — shipped the first stage: daily silent check + manual "Check for updates" (More) against GitHub Releases with a deep link; remaining: in-app binary self-update per platform
+- [x] Reader color filters (Grayscale / Invert / Warm) and brightness presets (Day / Dim / Night / Sepia) in the reader settings overlay

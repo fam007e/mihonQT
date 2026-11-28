@@ -246,37 +246,50 @@ protected:
     void contextMenuEvent(QContextMenuEvent *e) override
     {
         e->accept();
-        QMenu menu(this);
+        if (m_menuOpen) return; // a re-delivered context-menu event must not stack a second menu
+        m_menuOpen = true;
+        // Heap menu parented to this row: it is destroyed with the row, and
+        // WA_DeleteOnClose cleans it up after one use.
+        QMenu *menu = new QMenu(this);
+        menu->setAttribute(Qt::WA_DeleteOnClose);
+        connect(menu, &QMenu::aboutToHide, this, [this]() { m_menuOpen = false; });
         if (m_chapter.isRead()) {
-            menu.addAction("Mark as unread", [this]() {
+            menu->addAction("Mark as unread", [this]() {
                 if (onMarkUnread) onMarkUnread(m_chapter);
             });
         } else {
-            menu.addAction("Mark as read", [this]() {
+            menu->addAction("Mark as read", [this]() {
                 if (onMarkRead) onMarkRead(m_chapter);
             });
         }
 
-        menu.addAction("Mark previous chapters as read", [this]() {
+        menu->addAction("Mark previous chapters as read", [this]() {
             if (onMarkPreviousRead) onMarkPreviousRead(m_chapter);
         });
 
         if (m_chapter.bookmark()) {
-            menu.addAction("Remove bookmark", [this]() {
+            menu->addAction("Remove bookmark", [this]() {
                 if (onToggleBookmark) onToggleBookmark(m_chapter);
             });
         } else {
-            menu.addAction("Bookmark", [this]() {
+            menu->addAction("Bookmark", [this]() {
                 if (onToggleBookmark) onToggleBookmark(m_chapter);
             });
         }
 
-        menu.addSeparator();
-        menu.addAction("Select multiple chapters", [this]() {
+        menu->addSeparator();
+        menu->addAction("Select multiple chapters", [this]() {
             if (onStartSelection) onStartSelection();
         });
 
-        menu.exec(e->globalPos());
+        // popup(), not exec(): exec() runs a nested event loop while this widget
+        // is still on the stack. Action handlers call refreshChapters(), which
+        // deleteLater()s this row; if that DeferredDelete is processed mid-loop
+        // (e.g. after a second right-click opens a nested menu), the row is
+        // destroyed during contextMenuEvent and Qt aborts in ~QWidget.
+        // popup() leaves no nested loop, so the delete lands in the main loop
+        // after this handler has returned, and a closing menu dies with the row.
+        menu->popup(e->globalPos());
     }
 
     void keyPressEvent(QKeyEvent *e) override
@@ -324,6 +337,7 @@ protected:
 private:
     Chapter m_chapter;
     bool m_selectionMode = false;
+    bool m_menuOpen = false;
     QCheckBox *m_checkBox = nullptr;
     QLabel *m_unreadDot = nullptr;
     QLabel *m_titleLabel = nullptr;
@@ -566,6 +580,19 @@ void MangaDetailsView::setupUi()
     });
     chLayout->addWidget(m_selectButton);
 
+    // Mihon-style "Refresh" (re-fetch the chapter list from the source).
+    m_refreshButton = new QPushButton(chapterHeader);
+    m_refreshButton->setIcon(QIcon(":/icons/refresh.svg"));
+    m_refreshButton->setToolTip("Refresh from source");
+    m_refreshButton->setFlat(true);
+    m_refreshButton->setProperty("flatIcon", true);
+    m_refreshButton->setFixedSize(40, 40);
+    m_refreshButton->setCursor(Qt::PointingHandCursor);
+    connect(m_refreshButton, &QPushButton::clicked, this, [this]() {
+        emit chaptersRefreshRequested(m_manga);
+    });
+    chLayout->addWidget(m_refreshButton);
+
     m_sortButton = new QPushButton(chapterHeader);
     m_sortButton->setFlat(true);
     m_sortButton->setProperty("flatIcon", true);
@@ -606,6 +633,31 @@ void MangaDetailsView::setupUi()
     connect(unreadAct, &QAction::triggered, this, [setFilter]() { setFilter(UnreadOnly); });
     connect(dlAct, &QAction::triggered, this, [setFilter]() { setFilter(DownloadedOnly); });
     connect(bmAct, &QAction::triggered, this, [setFilter]() { setFilter(BookmarkedOnly); });
+
+    filterMenu->addSeparator();
+    QAction *sortByHeader = filterMenu->addAction("Sort by");
+    sortByHeader->setEnabled(false);
+    QAction *sortSourceAct = filterMenu->addAction("By source");
+    QAction *sortNumberAct = filterMenu->addAction("By chapter number");
+    QAction *sortDateAct = filterMenu->addAction("By upload date");
+    for (QAction *a : {sortSourceAct, sortNumberAct, sortDateAct}) a->setCheckable(true);
+
+    auto setSortMode = [this](long mode) {
+        long flags = (m_manga.chapterFlags() & ~Manga::CHAPTER_SORTING_MASK) | mode;
+        m_manga.setChapterFlags(flags);
+        DatabaseManager::instance().mangaRepository().updateManga(m_manga);
+        refreshChapters();
+    };
+    connect(sortSourceAct, &QAction::triggered, this, [setSortMode]() { setSortMode(Manga::CHAPTER_SORTING_SOURCE); });
+    connect(sortNumberAct, &QAction::triggered, this, [setSortMode]() { setSortMode(Manga::CHAPTER_SORTING_NUMBER); });
+    connect(sortDateAct, &QAction::triggered, this, [setSortMode]() { setSortMode(Manga::CHAPTER_SORTING_UPLOAD_DATE); });
+    connect(filterMenu, &QMenu::aboutToShow, this, [this, sortSourceAct, sortNumberAct, sortDateAct]() {
+        const long mode = m_manga.sortingMode();
+        sortSourceAct->setChecked(mode == Manga::CHAPTER_SORTING_SOURCE);
+        sortNumberAct->setChecked(mode == Manga::CHAPTER_SORTING_NUMBER);
+        sortDateAct->setChecked(mode == Manga::CHAPTER_SORTING_UPLOAD_DATE);
+    });
+
     connect(m_filterButton, &QPushButton::clicked, this, [this, filterMenu]() {
         filterMenu->popup(m_filterButton->mapToGlobal(QPoint(0, m_filterButton->height())));
     });
@@ -985,6 +1037,24 @@ void MangaDetailsView::refreshChapters()
     else
         m_chaptersHeaderLabel->setText(
             QStringLiteral("%1 of %2 chapters").arg(shown).arg(m_chapters.size()));
+}
+
+void MangaDetailsView::beginChaptersRefresh()
+{
+    if (m_refreshButton) m_refreshButton->setEnabled(false);
+    m_chaptersHeaderLabel->setText(QStringLiteral("Refreshing from source…"));
+}
+
+void MangaDetailsView::endChaptersRefresh(int newChapters)
+{
+    if (m_refreshButton) m_refreshButton->setEnabled(true);
+    // The caller refreshed the list first; the header then carries the outcome
+    // of this refresh until the next refreshChapters() recomputes it.
+    if (newChapters < 0)
+        m_chaptersHeaderLabel->setText(QStringLiteral("No chapters found"));
+    else if (newChapters > 0)
+        m_chaptersHeaderLabel->setText(
+            m_chaptersHeaderLabel->text() + QStringLiteral("  ·  +%1 new").arg(newChapters));
 }
 
 void MangaDetailsView::setSelectionMode(bool active)
