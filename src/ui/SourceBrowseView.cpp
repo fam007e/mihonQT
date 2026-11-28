@@ -464,11 +464,12 @@ void SourceBrowseView::onFiltersClicked()
     });
 
     const int result = dialog.exec();
-    // Either Apply or Reset re-runs the active search (Mihon behaviour);
-    // plain close leaves the stored state untouched.
+    // Either Apply or Reset re-runs the listing (Mihon behaviour): with a
+    // query it re-searches; without one it searches the empty query so the
+    // filters shape the browse list itself. Plain close leaves the stored
+    // state untouched.
     const bool stateTouched = (result == QDialog::Accepted || result == QDialog::Accepted + 1);
-    if (stateTouched && (!m_currentQuery.isEmpty() || m_mode == Mode::Search)
-        && !m_watcher.isRunning()) {
+    if (stateTouched && !m_watcher.isRunning()) {
         onSearchTriggered();
     }
 }

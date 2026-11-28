@@ -57,6 +57,10 @@ private slots:
     void exposesFilterList();
     void passesFilterStateToSearch();
     void legacyScriptWithoutFiltersStillWorks();
+    // Local debugging aid: set MIHONQT_PROBE_EXT=/path/to/script.js to drive
+    // a REAL installed extension end-to-end (network included) and dump the
+    // descriptor list, built URLs and result sets. Skips everywhere else.
+    void realInstalledExtensionProbe();
 
 private:
     QTemporaryDir m_dir;
@@ -111,6 +115,46 @@ void TestSourceFilters::legacyScriptWithoutFiltersStillWorks()
                                                 QVariantList{1, 2, 3});
     QCOMPARE(result.size(), 1);
     QCOMPARE(result.first().title(), QStringLiteral("xyz|plain"));
+}
+
+void TestSourceFilters::realInstalledExtensionProbe()
+{
+    const QString path = qEnvironmentVariable("MIHONQT_PROBE_EXT");
+    if (path.isEmpty()) QSKIP("set MIHONQT_PROBE_EXT=/path/to/script.js to probe a real extension");
+
+    JavascriptSource source(path);
+
+    const QVariantList filters = source.getFilterList();
+    qDebug() << "== getFilterList:" << filters.size() << "entries";
+    for (const QVariant& f : filters) {
+        const QVariantMap m = f.toMap();
+        qDebug() << "  " << m.value("type").toString() << "/" << m.value("name").toString()
+                 << "values:" << m.value("values").toStringList() << "default:" << m.value("default");
+    }
+
+    QList<Manga> plain = source.getSearchManga(QStringLiteral("solo"), 1);
+    qDebug() << "== plain search 'solo':" << plain.size() << "results";
+    for (int i = 0; i < qMin(3, plain.size()); ++i)
+        qDebug() << "  " << plain[i].title();
+
+    // State shaped like the app sends it after Apply (Sort=Latest Updates,
+    // Order=Ascending, Status=Ongoing, Official=Any).
+    QVariantList state;
+    state.append(QVariantMap{{"type", "select"}, {"name", "Sort"},   {"value", 5}});
+    state.append(QVariantMap{{"type", "select"}, {"name", "Order"},  {"value", 1}});
+    state.append(QVariantMap{{"type", "select"}, {"name", "Status"}, {"value", 1}});
+    state.append(QVariantMap{{"type", "select"}, {"name", "Official"},{"value", 0}});
+
+    QList<Manga> filtered = source.getSearchManga(QStringLiteral("solo"), 1, state);
+    qDebug() << "== filtered search (sort=Latest, status=Ongoing):" << filtered.size() << "results";
+    for (int i = 0; i < qMin(3, filtered.size()); ++i)
+        qDebug() << "  " << filtered[i].title();
+
+    QList<Manga> page2 = source.getSearchManga(QStringLiteral("solo"), 2, state);
+    qDebug() << "== filtered page 2:" << page2.size() << "results"
+             << (page2.isEmpty() || filtered.isEmpty() ? QString("n/a")
+                : page2.first().url() == filtered.first().url() ? QString("SAME first item as page 1")
+                : QString("page 2 differs ✓"));
 }
 
 QTEST_MAIN(TestSourceFilters)
