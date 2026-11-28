@@ -205,6 +205,7 @@ if(BUILD_TESTS)
     add_mihon_test(test_context_menu_safety tests/test_context_menu_safety.cpp)
     add_mihon_test(test_update_checker tests/test_update_checker.cpp src/util/UpdateChecker.cpp src/config/PreferenceManager.cpp)
     add_mihon_test(test_brightness_overlay tests/test_brightness_overlay.cpp)
+    add_mihon_test(test_native_popup_style tests/test_native_popup_style.cpp src/ui/ThemeManager.cpp src/config/PreferenceManager.cpp)
     add_mihon_test(test_source_filters tests/test_source_filters.cpp
         src/source/SourceBase.cpp # compiles moc_SourceBase for the Q_OBJECT base
         src/source/JavascriptSource.cpp
