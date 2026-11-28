@@ -2,6 +2,7 @@
 #include "config/PreferenceManager.h"
 #include <QDebug>
 #include <QProxyStyle>
+#include <QMenu>
 #include <QStyle>
 #include <QStyleFactory>
 #include <QWidget>
@@ -309,12 +310,13 @@ void ThemeManager::setNativeStyle(const QString& styleKey)
 }
 
 // Some widget styles (notably Kvantum themes with popup translucency) leave
-// the combobox dropdown container without an opaque background, so the popup
-// renders against whatever happens to be behind it. A stylesheet can't fix
-// that here: any non-empty application stylesheet makes Qt wrap every widget
-// in QStyleSheetStyle, which would defeat the native style entirely. A
-// QProxyStyle can instead force the one affected popup container opaque while
-// forwarding everything else to the real style untouched.
+// popup surfaces without an opaque background: combobox dropdown containers
+// AND context menus render against whatever happens to be behind them —
+// observed as a fully black menu under a light native style. A stylesheet
+// can't fix that here: any non-empty application stylesheet makes Qt wrap
+// every widget in QStyleSheetStyle, which would defeat the native style
+// entirely. A QProxyStyle can instead force the affected popup classes
+// opaque while forwarding everything else to the real style untouched.
 class PopupOpacityProxyStyle : public QProxyStyle
 {
 public:
@@ -323,13 +325,16 @@ public:
     void polish(QWidget *widget) override
     {
         QProxyStyle::polish(widget);
-        if (qstrcmp(widget->metaObject()->className(), "QComboBoxPrivateContainer") != 0)
+        const bool isTranslucentPopup =
+            qstrcmp(widget->metaObject()->className(), "QComboBoxPrivateContainer") == 0
+            || qobject_cast<QMenu *>(widget) != nullptr;
+        if (!isTranslucentPopup)
             return;
         widget->setAttribute(Qt::WA_TranslucentBackground, false);
         widget->setAutoFillBackground(true);
         QPalette pal = widget->palette();
         // Themes that ask for translucent popups do it through translucent
-        // palette colors; make the container's own colors opaque so there is
+        // palette colors; make the popup's own colors opaque so there is
         // always a painted surface under the style's decoration.
         for (QPalette::ColorRole role : { QPalette::Window, QPalette::Base }) {
             QColor color = pal.color(role);
