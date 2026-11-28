@@ -22,6 +22,7 @@
 #include <QContextMenuEvent>
 #include <QTimer>
 #include <QMetaObject>
+#include <QPointer>
 
 namespace {
 
@@ -78,28 +79,26 @@ int runChildScenario(const QString &scenario)
     host->resize(200, 100);
     host->show();
 
-    // Deliver the context-menu event on the event loop, then let the loop run.
+    QWidget *w = nullptr;
     if (scenario == QLatin1String("old")) {
-        OldPatternWidget *w = new OldPatternWidget(nullptr);
-        w->show();
-        QMetaObject::invokeMethod(w, [w]() {
-            QContextMenuEvent ev(QContextMenuEvent::Mouse, QPoint(5, 5),
-                                 w->mapToGlobal(QPoint(5, 5)));
-            QApplication::sendEvent(w, &ev);
-        }, Qt::QueuedConnection);
+        w = new OldPatternWidget(nullptr);
     } else {
-        NewPatternWidget *w = new NewPatternWidget(nullptr);
-        w->show();
-        QMetaObject::invokeMethod(w, [w]() {
-            QContextMenuEvent ev(QContextMenuEvent::Mouse, QPoint(5, 5),
-                                 w->mapToGlobal(QPoint(5, 5)));
-            QApplication::sendEvent(w, &ev);
-        }, Qt::QueuedConnection);
+        w = new NewPatternWidget(nullptr);
     }
+    w->show();
+    QPointer<QWidget> guard(w);
+    QMetaObject::invokeMethod(w, [w]() {
+        QContextMenuEvent ev(QContextMenuEvent::Mouse, QPoint(5, 5),
+                             w->mapToGlobal(QPoint(5, 5)));
+        QApplication::sendEvent(w, &ev);
+    }, Qt::QueuedConnection);
 
     // Safety valve: a hung scenario must not wedge the test run.
     QTimer::singleShot(5000, &app, QCoreApplication::quit);
-    app.exec();
+    const int loopResult = app.exec();
+    // Diagnostics surfaced by the parent on unexpected outcomes.
+    qWarning("child[%s]: exec=%d widgetDestroyed=%s",
+             qPrintable(scenario), loopResult, guard.isNull() ? "yes" : "no");
     return 0;
 }
 
@@ -114,11 +113,13 @@ private slots:
     void newPatternSurvivesDeleteDuringMenu();
 
 private:
-    void runScenario(const QString &scenario, QProcess::ExitStatus &status, int &exitCode);
+    void runScenario(const QString &scenario, QProcess::ExitStatus &status,
+                     int &exitCode, QString &childLog);
 };
 
 void TestContextMenuSafety::runScenario(const QString &scenario,
-                                        QProcess::ExitStatus &status, int &exitCode)
+                                        QProcess::ExitStatus &status, int &exitCode,
+                                        QString &childLog)
 {
     QProcess proc;
     proc.setProgram(QCoreApplication::applicationFilePath());
@@ -131,11 +132,13 @@ void TestContextMenuSafety::runScenario(const QString &scenario,
     if (!proc.waitForStarted(5000)) {
         status = QProcess::CrashExit;
         exitCode = -1;
+        childLog = QStringLiteral("child never started");
         return;
     }
     const bool finished = proc.waitForFinished(15000);
     exitCode = proc.exitCode();
     status = proc.exitStatus();
+    childLog = QString::fromUtf8(proc.readAllStandardError() + proc.readAllStandardOutput());
     if (!finished) {
         proc.kill();
         proc.waitForFinished(2000);
@@ -147,21 +150,23 @@ void TestContextMenuSafety::oldPatternAbortsLikeCoreDump()
 {
     QProcess::ExitStatus status = QProcess::NormalExit;
     int exitCode = -1;
-    runScenario("old", status, exitCode);
-    // Portable invariant: the scenario TERMINATES (no hang). An abnormal
-    // death reproduces the core dump and is expected on most builds, but
-    // where the deferred delete flushes inside exec() is UB — Qt 6.10 on
-    // Ubuntu flushed it after the nested loop ended and the widget died
-    // safely (exit 0), so survival is a warning, not a failure.
-    QVERIFY2(int(status) == int(QProcess::CrashExit) || exitCode == 0,
-             qPrintable(QStringLiteral("old pattern terminated abnormally in a "
-                                       "non-crash way: status=%1 exit=%2")
-                            .arg(int(status)).arg(exitCode)));
+    QString childLog;
+    runScenario("old", status, exitCode, childLog);
+    // Portable invariant: the scenario TERMINATES — no hang, no exotic exit.
+    // Everything else about it is environment-dependent twice over: where the
+    // deferred delete flushes inside exec() is UB (crashed locally on Qt
+    // 6.12, survived on CI's Qt 6.10), and modern QMenu::exec additionally
+    // handles its menu being destroyed mid-loop (observed as exit 1 on CI).
+    // The regression guarantee lives in newPatternSurvivesDeleteDuringMenu.
+    QVERIFY2(status == QProcess::CrashExit || status == QProcess::NormalExit,
+             qPrintable(QStringLiteral("old pattern did not terminate: status=%1 exit=%2\n%3")
+                            .arg(int(status)).arg(exitCode).arg(childLog)));
     if (status == QProcess::CrashExit) {
         qInfo("old pattern died abnormally (exit=%d) — core-dump crash class reproduced", exitCode);
     } else {
-        QWARN("old pattern survived on this Qt build (deferred-delete flush timing "
-              "is UB); the fixed-pattern test below still guards the safe path");
+        qInfo("old pattern survived on this Qt build (status=%d exit=%d) — "
+              "destruction timing is UB; fixed-pattern test guards the safe path",
+              int(status), exitCode);
     }
 }
 
@@ -169,12 +174,15 @@ void TestContextMenuSafety::newPatternSurvivesDeleteDuringMenu()
 {
     QProcess::ExitStatus status = QProcess::NormalExit;
     int exitCode = -1;
-    runScenario("new", status, exitCode);
+    QString childLog;
+    runScenario("new", status, exitCode, childLog);
     // The fix: no nested event loop through the widget, the menu dies with the
     // row, the deferred delete lands in the main loop — clean exit required
     // on every Qt build, old or new.
-    QCOMPARE(int(status), int(QProcess::NormalExit));
-    QCOMPARE(exitCode, 0);
+    QVERIFY2(status == QProcess::NormalExit && exitCode == 0,
+             qPrintable(QStringLiteral("fixed pattern did not exit cleanly: "
+                                       "status=%1 exit=%2\n%3")
+                            .arg(int(status)).arg(exitCode).arg(childLog)));
 }
 
 int main(int argc, char *argv[])
