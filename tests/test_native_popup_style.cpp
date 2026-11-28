@@ -26,7 +26,8 @@ private:
     {
         combo.view()->window()->show(); // force the private container into existence
         QWidget *container = combo.view()->window();
-        QTest::qWaitForWindowExposed(container);
+        if (!container || !QTest::qWaitForWindowExposed(container))
+            return nullptr;
         return container;
     }
 };
@@ -77,7 +78,7 @@ void TestNativePopupStyle::repeatedPolishCyclesAreSafe()
         QMenu menu;
         menu.addAction(QStringLiteral("Entry"));
         menu.show();
-        QTest::qWaitForWindowExposed(&menu);
+        QVERIFY(QTest::qWaitForWindowExposed(&menu));
         menu.hide();
     }
     QVERIFY(true); // reaching here at all means no recursion happened
