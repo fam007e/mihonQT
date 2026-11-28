@@ -47,6 +47,14 @@ jobs:
           modules: 'qtwebengine qtwebchannel qt5compat qtpositioning'
           cache: true
 
+      # Sets VCINSTALLDIR + the full MSVC environment for later steps so that
+      # windeployqt can copy the MSVC runtime (vcruntime140.dll, msvcp140.dll,
+      # vcruntime140_1.dll) into the bundle. Without this the shipped zip
+      # requires VC++ Redistributable to be installed on the user's machine.
+      - name: Windows - MSVC developer environment
+        if: matrix.os == 'windows-latest'
+        uses: ilammy/msvc-dev-cmd@v1
+
       - name: Windows - Setup vcpkg
         if: matrix.os == 'windows-latest'
         run: |
@@ -93,6 +101,14 @@ jobs:
           if (Test-Path "$env:Qt6_DIR\bin\windeployqt.exe") {
               & "$env:Qt6_DIR\bin\windeployqt.exe" --release --no-translations build/Release/MihonQT.exe
           }
+
+          # Prune everything end users don't need from the portable archive:
+          # - CTest binaries (they always build; CMake has no BUILD_TESTING guard)
+          # - WebEngine developer tools (9.5 MB, only used with remote debugging)
+          # - QML debugging tooling plugins
+          Remove-Item build/Release/test_*.exe -ErrorAction SilentlyContinue
+          Remove-Item build/Release/qtwebengine_devtools_resources.pak -ErrorAction SilentlyContinue
+          Remove-Item -Recurse -Force -ErrorAction SilentlyContinue build/Release/qmltooling
 
           # Compress full portable archive with all DLLs and plugins
           Compress-Archive -Path build/Release/* -DestinationPath MihonQT-windows-x64-${{ github.ref_name }}.zip
