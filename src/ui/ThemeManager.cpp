@@ -317,13 +317,17 @@ void ThemeManager::setNativeStyle(const QString& styleKey)
 // palette entirely (palette-based fixes then only make the text mismatch the
 // painted background).
 //
-// Two different cures, applied per popup class in polish():
-//  - QComboBoxPrivateContainer: adopt the opaque application palette (worked
-//    in practice — the engine respects the palette for plain containers).
-//  - QMenu: the style engine ignores the palette for menus, so the menu gets
-//    its own stylesheet built from the application palette. A per-widget
-//    stylesheet overrides the engine's menu painting completely while only
-//    affecting that menu, and still tracks the desktop look.
+// Both popup classes break under translucent Kvantum-style engines, and both
+// are cured the same way — a per-popup stylesheet built from the application
+// palette that replaces the engine's own popup painting:
+//  - QMenu: the engine draws menus with its own colors and ignores the app
+//    palette (black menus, item text readable only on hover).
+//  - QComboBoxPrivateContainer: the engine draws a translucent/uninitialized
+//    popup; Qt repaints popups with damage rects only, so every hovered row
+//    paints a Highlight background that is never erased — "blue rows"
+//    accumulating down the list — plus garbage in the unpainted regions.
+// The per-popup stylesheet overrides the engine's painting for that popup
+// only and tracks the desktop look via the app palette.
 class PopupOpacityProxyStyle : public QProxyStyle
 {
 public:
@@ -333,61 +337,66 @@ public:
     {
         QProxyStyle::polish(widget);
 
-        if (QMenu *menu = qobject_cast<QMenu *>(widget)) {
-            widget->setAttribute(Qt::WA_TranslucentBackground, false);
+        QWidget *popup = nullptr;
+        const bool isMenu = qobject_cast<QMenu *>(widget) != nullptr;
+        if (isMenu || qstrcmp(widget->metaObject()->className(),
+                              "QComboBoxPrivateContainer") == 0)
+            popup = widget;
+        if (!popup)
+            return;
 
-            // setStyleSheet() re-enters polish() (the stylesheet wraps the
-            // menu in QStyleSheetStyle, which re-polishes it) — without this
-            // guard the polish->setStyleSheet cycle recurses until the stack
-            // overflows at startup. Apply once per widget; unpolish clears
-            // the marker so a style switch re-applies with fresh colors.
-            if (menu->property("mihonqtNativeMenuStyled").toBool())
-                return;
-            menu->setProperty("mihonqtNativeMenuStyled", true);
+        popup->setAttribute(Qt::WA_TranslucentBackground, false);
 
-            const QPalette &app = QApplication::palette();
-            menu->setStyleSheet(QStringLiteral(
+        // setStyleSheet() re-enters polish() (the stylesheet wraps the popup
+        // in QStyleSheetStyle, which re-polishes it) — without the per-widget
+        // marker the polish->setStyleSheet cycle recurses until the stack
+        // overflows at startup. Apply once per popup; unpolish clears the
+        // marker so a style switch re-applies with fresh colors.
+        if (popup->property("mihonqtNativePopupStyled").toBool())
+            return;
+        popup->setProperty("mihonqtNativePopupStyled", true);
+
+        const QPalette &app = QApplication::palette();
+        const QString window = app.color(QPalette::Window).name();
+        const QString text = app.color(QPalette::WindowText).name();
+        const QString mid = app.color(QPalette::Mid).name();
+        const QString highlight = app.color(QPalette::Highlight).name();
+        const QString highlightedText = app.color(QPalette::HighlightedText).name();
+
+        if (isMenu) {
+            popup->setStyleSheet(QStringLiteral(
                 "QMenu { background-color: %1; color: %2;"
                 "  border: 1px solid %3; padding: 4px 2px; }"
                 "QMenu::item { background: transparent; color: %2; padding: 5px 24px; }"
                 "QMenu::item:selected { background-color: %4; color: %5; }"
                 "QMenu::separator { height: 1px; background: %3; margin: 4px 10px; }"
                 "QMenu::icon { margin-left: 6px; }")
-                .arg(app.color(QPalette::Window).name(),
-                     app.color(QPalette::WindowText).name(),
-                     app.color(QPalette::Mid).name(),
-                     app.color(QPalette::Highlight).name(),
-                     app.color(QPalette::HighlightedText).name()));
+                .arg(window, text, mid, highlight, highlightedText));
             return;
         }
 
-        if (qstrcmp(widget->metaObject()->className(), "QComboBoxPrivateContainer") != 0)
-            return;
-        widget->setAttribute(Qt::WA_TranslucentBackground, false);
-        widget->setAutoFillBackground(true);
-
-        // Translucent themes encode popup transparency INSIDE the palette —
-        // typically black with alpha 0. Forcing alpha 255 on those colors
-        // turned menus solid black. The correct source of truth is the
-        // application palette: under a native style it IS the desktop's
-        // palette, the same colors every other native menu uses. Adopt it,
-        // fully opaque, for every role a menu paints with.
-        QPalette pal = widget->palette();
-        const QPalette &app = QApplication::palette();
-        const auto opaque = [](const QColor &c) { QColor o = c; o.setAlpha(255); return o; };
-        for (QPalette::ColorRole role : { QPalette::Window, QPalette::Base,
-                                          QPalette::Button, QPalette::ButtonText,
-                                          QPalette::WindowText, QPalette::Text,
-                                          QPalette::Highlight, QPalette::HighlightedText }) {
-            pal.setColor(role, opaque(app.color(role)));
-        }
-        widget->setPalette(pal);
+        // Combobox dropdown: style the container frame and the internal item
+        // view so hover/selection are painted by QSS (self-erasing on each
+        // repaint) instead of accumulating on the engine's translucent
+        // surface. Hover uses a softened Highlight; selection the full one.
+        popup->setStyleSheet(QStringLiteral(
+            "QWidget { background-color: %1; }"
+            "QListView { background-color: %1; color: %2; border: none; outline: none; }"
+            "QListView::item { padding: 4px 8px; }"
+            "QListView::item:hover { background-color: %3; }"
+            "QListView::item:selected { background-color: %4; color: %5; }")
+            .arg(window, text,
+                 ThemeManager::rgba(app.color(QPalette::Highlight), 0.35f),
+                 highlight, highlightedText));
     }
 
     void unpolish(QWidget *widget) override
     {
-        if (QMenu *menu = qobject_cast<QMenu *>(widget))
-            menu->setProperty("mihonqtNativeMenuStyled", QVariant());
+        // Clear the marker (a style switch re-applies on next polish). The
+        // applied stylesheet is deliberately left in place: clearing it here
+        // would re-trigger polish cycles; under the Material look the global
+        // stylesheet governs anyway and the stale rules only affect popups.
+        widget->setProperty("mihonqtNativePopupStyled", QVariant());
         QProxyStyle::unpolish(widget);
     }
 };
