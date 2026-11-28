@@ -30,6 +30,22 @@ Note: sources that load images or APIs from a different host than their site
 (e.g. **MangaDex**, **Webtoons.com**, **HiperDex**) must be marked **Trusted**
 before they can fetch anything.
 
+### Why does the Filters chip not appear for every source?
+The **Filters** chip in Browse appears only when the installed extension
+exposes a filter list. **WeebCentral**, **HiperDex** and **MangaDex** ship
+filters (Status, Sort, Order, Official translation — per source);
+**Webtoons.com** and the Madara-based sites (Toonily, ManhuaUS) have no
+server-side filters their search honors, so they intentionally show none
+rather than decorative ones. Filters shape the active search — or the
+listing itself when no query is typed — and Apply re-runs it immediately.
+
+### How do I update extensions?
+**More > Extensions** marks entries with a newer repository version as
+"update available"; installing replaces the file and the source hot-loads
+without a restart. **Install All** installs everything missing and
+**Update All** updates every outdated extension in one go — both report a
+single summary when finished.
+
 ### What is the user interface inspired by?
 MihonQT features a modern, Material 3-inspired design that closely matches the Tachiyomi/Mihon Android app experience, providing a familiar and premium feel for mobile users.
 
@@ -83,7 +99,7 @@ Currently, MihonQT supports `.cbz` archives and local directories containing ima
 
 ### How do I navigate in the reader?
 - **Scroll:** Vertically in Webtoon mode, or click/tap the sides in Paged mode.
-- **Keyboard:** `Right`/`Left` (or `D`/`A`) move forward/backward in the page count — which arrow key is *forward* follows the reading direction (`Right` in Left-to-Right, `Left` in Right-to-Left), also inside Double Page Spread. `Space` steps forward, `W` cycles reading modes (Webtoon → Right-to-Left → Left-to-Right) and leaves Double Page to Webtoon, `Shift+D`/`Ctrl+D` toggles Double Page Spread, and `s` opens the reader settings overlay.
+- **Keyboard:** `Right`/`Left` (or `D`/`A`) move forward/backward in the page count — which arrow key is *forward* follows the reading direction (`Right` in Left-to-Right, `Left` in Right-to-Left), also inside Double Page Spread. `Space` steps forward, `W` toggles Webtoon (switches to Webtoon from any mode, or back to your default reading mode from Webtoon), `Shift+D`/`Ctrl+D` toggles Double Page Spread, `F11` toggles fullscreen while reading, and `s` opens the reader settings overlay.
 - **Back:** `Esc` closes overlays first, then leaves the view; `Ctrl+Q` quits the app.
 - The full navigation map lives in the **[Keyboard Shortcuts](https://github.com/fam007e/mihonQT/wiki/Keyboard-Shortcuts)** page.
 
@@ -113,6 +129,29 @@ content that was synced while browsing a manga you never added (and its
 chapters) is reported separately under **Outside library**. You also get new
 sections — Reading state (started/completed) and Activity (chapters read in
 the last 7 and 30 days, last-read date).
+
+### How do I dim the page or change its colors?
+Open the reader settings (`s`) — the **Brightness** slider dims the page
+canvas only (your screen stays at full brightness), and the **Color Filter**
+combo applies Grayscale, Invert or a paper-like Warm tint. The
+**Presets** row (Day, Dim, Night, Sepia) sets brightness + filter together
+in one tap; your choice is remembered across sessions.
+
+### Can I import a backup from the Mihon Android app?
+Yes — **Settings → Data and storage → Restore Backup** accepts `.tachibk`
+files exported by Mihon Android (Settings → Backup and restore). The restore
+merges your favorites, chapter read state, bookmarks, saved page, reading
+history and categories into the desktop library; manga are matched by
+source and URL, and existing local entries are never regressed. MihonQT's
+own JSON backup format keeps working alongside it.
+
+### How do History and Updates work now?
+Each entry shows the manga's **cover** with its latest chapter and read
+time. Clicking the **cover or title** opens the manga details screen;
+clicking elsewhere resumes the latest chapter (`Enter` always resumes).
+Use the **Select** button (or right-click an entry) to remove history
+selectively — per manga, matching Mihon Android. Both History and Updates
+refresh the moment you leave the reader.
 
 ## Troubleshooting
 

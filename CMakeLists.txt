@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.16)
 
 # Check if version is provided from command line (for releases)
 if(NOT DEFINED PROJECT_VERSION)
-    set(PROJECT_VERSION "0.4.0")
+    set(PROJECT_VERSION "0.5.0")
 endif()
 
 project(MihonQT VERSION ${PROJECT_VERSION} LANGUAGES CXX)

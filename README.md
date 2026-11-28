@@ -31,6 +31,22 @@ experience for Linux, Windows and macOS.
 
 - **📚 Library Management:** Categories, unread and download badges, filters,
   and reading-progress tracking.
+- **📦 Mihon Android Backup Restore:** Import `.tachibk` backups exported from
+  the Mihon Android app — favorites, chapter read state, bookmarks, saved
+  page, reading history and categories merge into your desktop library.
+- **🔎 Advanced Source Filters:** Sources can expose filter lists; the
+  Filters chip in Browse shapes searches and the listing itself —
+  WeebCentral, HiperDex and MangaDex ship filters today.
+- **🕘 Living History & Updates:** Cover thumbnails, cover/title click opens
+  the manga, selective clearing (select mode or per-entry), and both views
+  refresh the moment you finish reading.
+- **🔄 Refresh From Source:** Re-fetch a manga's chapter list on demand from
+  the details screen (single-flight, off the UI thread, reports new chapters).
+- **🌗 Reader Color Filters & Presets:** Grayscale / Invert / Warm page
+  filters with one-tap presets (Day, Dim, Night, Sepia) plus custom
+  brightness; `F11` fullscreen while reading.
+- **⬆️ Update Checks:** Daily silent check plus manual "Check for updates"
+  against GitHub Releases.
 - **🔗 Tracking Services:** Full integration with **AniList**, **MyAnimeList**,
   and **MangaUpdates**. Auto-syncs progress upon reading, supports ratings/scores,
   reading status, and pre-fills progress from local history.
@@ -39,7 +55,8 @@ experience for Linux, Windows and macOS.
   previous chapters as read". Dimmed read chapter appearance matching Mihon MD3.
 - **🌐 JavaScript Extensions:** Manga sources as plain JS files with
   HTML5-correct parsing (Gumbo) and a full CSS selector engine, executed off
-  the UI thread.
+  the UI thread. Repository browsing with install/update detection and
+  one-click **Install All / Update All**.
 - **📖 Dual-Page Reader:** Always manga-ordered spreads (current page on the
   right, next on the left) with cover offset and wide-page (splash) detection;
   toggled per chapter with `Shift+D` and remembered per chapter. RTL/LTR/
