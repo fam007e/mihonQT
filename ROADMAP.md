@@ -1,6 +1,6 @@
 # Roadmap: Porting Mihon to Qt for Desktop (macOS, Linux, Windows)
 
-This document outlines the progress of porting Mihon to a cross-platform desktop application using Qt 6. Last updated: 2026-11-27, for the v0.4.0-alpha cycle.
+This document outlines the progress of porting Mihon to a cross-platform desktop application using Qt 6. Last updated: 2026-11-28, for the v0.5.0-alpha cycle.
 
 ## 🏁 Current Status: Alpha
 All core logic and the main UI are implemented and functional. Prebuilt binaries for Linux, Windows and macOS are published on GitHub Releases.
