@@ -375,19 +375,18 @@ public:
             return;
         }
 
-        // Combobox dropdown: style the container frame and the internal item
-        // view so hover/selection are painted by QSS (self-erasing on each
-        // repaint) instead of accumulating on the engine's translucent
-        // surface. Hover uses a softened Highlight; selection the full one.
+        // Combobox dropdown: give the container and the internal item view an
+        // OPAQUE background + text color only. NO ::item rules — the engine's
+        // own delegate draws items fine once the surface is opaque (Kvantum's
+        // hover/selection are correct in other Qt apps); QSS ::item metrics
+        // fight the engine's delegate and double-paint text across rows
+        // ("Kvantum Dark" text drawn on top of the hovered "Kvantum" row).
+        // The opaque base is what kills the hover-trail artifacts: with a
+        // filled background, each damage-rect repaint erases the previous one.
         popup->setStyleSheet(QStringLiteral(
-            "QWidget { background-color: %1; }"
-            "QListView { background-color: %1; color: %2; border: none; outline: none; }"
-            "QListView::item { padding: 4px 8px; }"
-            "QListView::item:hover { background-color: %3; }"
-            "QListView::item:selected { background-color: %4; color: %5; }")
-            .arg(window, text,
-                 ThemeManager::rgba(app.color(QPalette::Highlight), 0.35f),
-                 highlight, highlightedText));
+            "QComboBoxPrivateContainer { background-color: %1; border: 1px solid %3; }"
+            "QListView { background-color: %1; color: %2; border: none; outline: none; }")
+            .arg(window, text, mid));
     }
 
     void unpolish(QWidget *widget) override
