@@ -334,8 +334,18 @@ public:
         QProxyStyle::polish(widget);
 
         if (QMenu *menu = qobject_cast<QMenu *>(widget)) {
+            widget->setAttribute(Qt::WA_TranslucentBackground, false);
+
+            // setStyleSheet() re-enters polish() (the stylesheet wraps the
+            // menu in QStyleSheetStyle, which re-polishes it) — without this
+            // guard the polish->setStyleSheet cycle recurses until the stack
+            // overflows at startup. Apply once per widget; unpolish clears
+            // the marker so a style switch re-applies with fresh colors.
+            if (menu->property("mihonqtNativeMenuStyled").toBool())
+                return;
+            menu->setProperty("mihonqtNativeMenuStyled", true);
+
             const QPalette &app = QApplication::palette();
-            menu->setAttribute(Qt::WA_TranslucentBackground, false);
             menu->setStyleSheet(QStringLiteral(
                 "QMenu { background-color: %1; color: %2;"
                 "  border: 1px solid %3; padding: 4px 2px; }"
@@ -361,7 +371,7 @@ public:
         // turned menus solid black. The correct source of truth is the
         // application palette: under a native style it IS the desktop's
         // palette, the same colors every other native menu uses. Adopt it,
-        // fully opaque, for every role a container paints with.
+        // fully opaque, for every role a menu paints with.
         QPalette pal = widget->palette();
         const QPalette &app = QApplication::palette();
         const auto opaque = [](const QColor &c) { QColor o = c; o.setAlpha(255); return o; };
@@ -372,6 +382,13 @@ public:
             pal.setColor(role, opaque(app.color(role)));
         }
         widget->setPalette(pal);
+    }
+
+    void unpolish(QWidget *widget) override
+    {
+        if (QMenu *menu = qobject_cast<QMenu *>(widget))
+            menu->setProperty("mihonqtNativeMenuStyled", QVariant());
+        QProxyStyle::unpolish(widget);
     }
 };
 
