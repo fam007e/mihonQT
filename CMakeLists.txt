@@ -116,6 +116,16 @@ add_executable(MihonQT
     resources.qrc
 )
 
+# --- Windows application icon ---
+# Embedding the icon via a .rc gives MihonQT.exe (and every shortcut,
+# taskbar entry and the Add/Remove Programs entry) the real logo instead
+# of the generic Windows application icon. Windows-only: .rc sources are
+# meaningless to the resource compiler on other platforms.
+if(WIN32)
+    enable_language(RC)
+    target_sources(MihonQT PRIVATE packaging/windows/mihonqt.rc)
+endif()
+
 # --- Link Libraries ---
 target_link_libraries(MihonQT PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Sql Qt6::Concurrent Qt6::Quick Qt6::Qml Qt6::WebEngineWidgets Qt6::WebEngineCore QuaZip::QuaZip PkgConfig::GUMBO PkgConfig::WEBP) # Link QuaZip, WebEngine, Gumbo and WebP
 

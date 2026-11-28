@@ -103,13 +103,43 @@ jobs:
               & "$env:Qt6_DIR\bin\windeployqt.exe" --release --no-translations build/Release/MihonQT.exe
           }
 
+          # Ship the MSVC runtime so the zip runs without the VC++
+          # Redistributable installed. windeployqt copies the compiler runtime
+          # for DEBUG builds only, so copy the CRT DLLs explicitly from the
+          # redist directory VCINSTALLDIR points at (set by msvc-dev-cmd).
+          $crtDir = Get-ChildItem "$env:VCINSTALLDIR\Redist\MSVC" -Directory -ErrorAction SilentlyContinue |
+              Sort-Object Name -Descending |
+              ForEach-Object { Join-Path $_.FullName "x64\Microsoft.VC143.CRT" } |
+              Where-Object { Test-Path $_ } |
+              Select-Object -First 1
+          if ($crtDir) {
+              Copy-Item "$crtDir\*" -Destination build/Release -ErrorAction SilentlyContinue
+          } else {
+              Write-Warning "MSVC CRT redist not found under VCINSTALLDIR - the zip will require the VC++ Redistributable"
+          }
+
           # Prune everything end users don't need from the portable archive:
           # - CTest binaries (they always build; CMake has no BUILD_TESTING guard)
-          # - WebEngine developer tools (9.5 MB, only used with remote debugging)
+          # - WebEngine developer tools (9.5 MB, only used with remote debugging;
+          #   windeployqt puts the pak under the resources/ subdirectory)
           # - QML debugging tooling plugins
           Remove-Item build/Release/test_*.exe -ErrorAction SilentlyContinue
           Remove-Item build/Release/qtwebengine_devtools_resources.pak -ErrorAction SilentlyContinue
+          Remove-Item build/Release/resources/qtwebengine_devtools_resources.pak -ErrorAction SilentlyContinue
           Remove-Item -Recurse -Force -ErrorAction SilentlyContinue build/Release/qmltooling
+
+          # Per-user installer (double-click -> install -> shortcuts -> launch,
+          # no admin prompt). Inno Setup is preinstalled on the runner image;
+          # choco is the fallback.
+          $iscc = @("C:\Program Files (x86)\Inno Setup 6\ISCC.exe",
+                    "C:\Program Files\Inno Setup 6\ISCC.exe") |
+              Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) {
+              choco install innosetup -y --no-progress
+              $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          }
+          & $iscc /DVERSION=${{ github.ref_name }} packaging/windows/mihonqt.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
           # Compress full portable archive with all DLLs and plugins
           Compress-Archive -Path build/Release/* -DestinationPath MihonQT-windows-x64-${{ github.ref_name }}.zip
@@ -257,8 +287,8 @@ jobs:
         with:
           fail_on_unmatched_files: false
           files: |
-            MihonQT-windows-x64.exe
             MihonQT-windows-*.zip
+            MihonQT-Setup-*.exe
             MihonQT-linux-x86_64
             MihonQT-linux-*.AppImage
             MihonQT-linux-*.deb
