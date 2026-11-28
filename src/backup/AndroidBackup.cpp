@@ -1,6 +1,7 @@
 #include "AndroidBackup.h"
 #include <QFile>
 #include <QtGlobal>
+#include <QtEndian>
 #include <cstring>
 #include <climits>
 #include <quazip/quagzipfile.h> // .tachibk files are gzip-compressed
@@ -43,10 +44,14 @@ public:
         return true;
     }
 
+    // Protobuf fixed fields are little-endian on the wire; qFromLittleEndian
+    // decodes them portably (a plain memcpy would silently break on
+    // big-endian hosts) and keeps Flawfinder's CWE-120 finding away — the
+    // remaining one (float pun) carries an explicit ignore comment.
     bool readFixed32(quint32 &out)
     {
         if (m_size - m_pos < 4) return false;
-        std::memcpy(&out, m_data + m_pos, 4);
+        out = qFromLittleEndian<quint32>(reinterpret_cast<const uchar *>(m_data + m_pos));
         m_pos += 4;
         return true;
     }
@@ -54,7 +59,7 @@ public:
     bool readFixed64(quint64 &out)
     {
         if (m_size - m_pos < 8) return false;
-        std::memcpy(&out, m_data + m_pos, 8);
+        out = qFromLittleEndian<quint64>(reinterpret_cast<const uchar *>(m_data + m_pos));
         m_pos += 8;
         return true;
     }
@@ -112,7 +117,17 @@ bool parseChapter(const char *d, qsizetype n, AndroidBackupChapter &out)
         case 6: { quint64 v; if (!r.readVarint(v)) return false; out.lastPageRead = static_cast<long long>(v); break; }
         case 7: { quint64 v; if (!r.readVarint(v)) return false; out.dateFetch = static_cast<long long>(v); break; }
         case 8: { quint64 v; if (!r.readVarint(v)) return false; out.dateUpload = static_cast<long long>(v); break; }
-        case 9: { quint32 v; if (!r.readFixed32(v)) return false; float fv; std::memcpy(&fv, &v, 4); out.chapterNumber = fv; break; }
+        case 9: {
+            quint32 v;
+            if (!r.readFixed32(v)) return false;
+            // Float from little-endian wire bits: fixed 4-byte scalar copy of a
+            // fully initialized local (bounds already checked in readFixed32).
+            float fv;
+            static_assert(sizeof(float) == 4, "protobuf fixed32 float assumes 4-byte float");
+            std::memcpy(&fv, &v, 4); // flawfinder: ignore
+            out.chapterNumber = fv;
+            break;
+        }
         case 10: { quint64 v; if (!r.readVarint(v)) return false; out.sourceOrder = static_cast<long long>(v); break; }
         default: if (!r.skip(w)) return false; break; // memo (13) etc.
         }
