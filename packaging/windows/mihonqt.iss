@@ -12,12 +12,12 @@
 [Setup]
 AppId={{0B2CC20A-E182-44EA-85DA-F9C243033A73}
 AppName=MihonQT
-AppVersion={VERSION}
-AppVerName=MihonQT {VERSION}
+AppVersion={#VERSION}
+AppVerName=MihonQT {#VERSION}
 DefaultDirName={localappdata}\Programs\MihonQT
 PrivilegesRequired=lowest
 OutputDir=..\..\
-OutputBaseFilename=MihonQT-Setup-{VERSION}
+OutputBaseFilename=MihonQT-Setup-{#VERSION}
 Compression=lzma2
 SolidCompression=yes
 ArchitecturesInstallIn64BitMode=x64compatible
