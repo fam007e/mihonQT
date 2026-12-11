@@ -111,6 +111,7 @@ add_executable(MihonQT
     src/database/HistoryRepository.cpp
     src/source/ExtensionManager.cpp
     src/source/ExtensionRepoManager.cpp
+    src/source/ExtensionIndex.cpp
     src/ui/ExtensionsView.cpp
     src/ui/ExtensionManagerView.cpp
     src/ui/StatisticsView.cpp
@@ -256,6 +257,17 @@ if(BUILD_TESTS)
         src/ui/ThemeManager.cpp
         src/config/PreferenceManager.cpp
         src/util/UpdateChecker.cpp
+    )
+    add_mihon_test(test_extension_list tests/test_extension_list.cpp
+        src/source/ExtensionIndex.cpp
+        src/ui/ExtensionManagerView.cpp
+        src/source/ExtensionRepoManager.cpp
+        src/source/ExtensionManager.cpp
+        src/network/NetworkAccessManager.cpp
+        src/ui/WebViewDialog.cpp
+        src/source/HtmlParser.cpp
+        src/ui/ThemeManager.cpp
+        src/config/PreferenceManager.cpp
     )
     add_mihon_test(test_statistics_view tests/test_statistics_view.cpp
         src/ui/StatisticsView.cpp
