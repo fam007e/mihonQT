@@ -2,6 +2,7 @@
 #define JAVASCRIPTSOURCE_H
 
 #include "SourceBase.h"
+#include "model/SPage.h"
 #include <QJSEngine>
 #include <QJSValue>
 #include <QString>
@@ -22,6 +23,7 @@ public:
     QString lang() const override;
     QString baseUrl() const override;
     bool supportsLatest() const override;
+    QString emptyListingHint() const override;
 
     QList<Manga> getPopularManga(int page) override;
     QList<Manga> getLatestUpdates(int page) override;
@@ -31,7 +33,8 @@ public:
                                 const QVariantList& filterState) override;
     Manga getMangaDetails(const Manga& manga) override;
     QList<SChapter> getChapterList(const Manga& manga) override;
-    QList<QString> getPageList(const Chapter& chapter) override;
+    QList<SPage> getPageList(const Chapter& chapter) override;
+    SPage resolvePageUrl(const SPage& page, const Chapter& chapter) override;
 
 private:
     QString m_scriptPath;
@@ -41,6 +44,7 @@ private:
     QString m_lang;
     QString m_baseUrl;
     bool m_supportsLatest = false;
+    QString m_emptyListingHint;
     QString m_pkgName;
 
     QJSValue callJsMethod(QJSEngine& engine, const QString& functionName,

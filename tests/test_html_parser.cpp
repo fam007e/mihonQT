@@ -1,3 +1,6 @@
+#include <QElapsedTimer>
+#include <QFile>
+#include <QPointer>
 #include <QTest>
 #include <QObject>
 #include "../src/source/HtmlParser.h"
@@ -15,6 +18,8 @@ private slots:
     void testEmptyAndMalformedHtml();
     void testDeeplyNestedHtml();
     void testBufferLifetimeNoUseAfterFree();
+    void testParsedDocumentIsFreedWithTheParser();
+    void testRealPageIsFreedCleanly();
 };
 
 void TestHtmlParser::testBasicParseAndTagSelector()
@@ -204,6 +209,53 @@ void TestHtmlParser::testBufferLifetimeNoUseAfterFree()
     QCOMPARE(retainedElement->text(), QString("Safe Text"));
     QCOMPARE(retainedElement->attr("id"), QString("target"));
     delete retainedElement;
+}
+
+void TestHtmlParser::testParsedDocumentIsFreedWithTheParser()
+{
+    // Html.parse() hands the document to a script and nobody deletes it: the
+    // parser owns it, so it goes with the engine of that call. Left
+    // unparented, every call kept its whole parse of the page for good.
+    QPointer<HtmlElement> root;
+    {
+        HtmlParser parser;
+        QObject* parsedDoc = parser.parse("<html><body><div><p>kept</p></div></body></html>");
+        root = qobject_cast<HtmlElement*>(parsedDoc);
+        QVERIFY(!root.isNull());
+        QCOMPARE(root->select("p").size(), 1);
+    }
+    QVERIFY(root.isNull());
+}
+
+void TestHtmlParser::testRealPageIsFreedCleanly()
+{
+    // Replays a saved page the way a source reads one — parse, select on the
+    // document, select again on what that gave — and lets the parser go:
+    // unit-test-sized documents never reach the teardown paths of a real one.
+    //   MIHONQT_HTML_FIXTURE=<saved page>  (run under valgrind or ASan)
+    const QString path = qEnvironmentVariable("MIHONQT_HTML_FIXTURE");
+    if (path.isEmpty()) QSKIP("set MIHONQT_HTML_FIXTURE=<saved page> to replay one");
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::ReadOnly | QIODevice::Text));
+    const QString html = QString::fromUtf8(file.readAll());
+
+    QElapsedTimer timer;
+    timer.start();
+    {
+        HtmlParser parser;
+        auto* doc = qobject_cast<HtmlElement*>(parser.parse(html));
+        QVERIFY(doc != nullptr);
+        const QVariantList anchors = doc->select("a");
+        qInfo() << "parsed" << html.size() << "chars in" << timer.elapsed() << "ms;" << anchors.size() << "links";
+        QVERIFY(!anchors.isEmpty());
+        int withChildren = 0;
+        for (int i = 0; i < qMin(200, anchors.size()); ++i) {
+            auto* a = qobject_cast<HtmlElement*>(qvariant_cast<QObject*>(anchors[i]));
+            if (!a->select("table").isEmpty() || !a->select("img").isEmpty()) ++withChildren;
+        }
+        qInfo() << withChildren << "of the first links hold a table or an image";
+    }
+    qInfo() << "torn down after" << timer.elapsed() << "ms";
 }
 
 QTEST_MAIN(TestHtmlParser)

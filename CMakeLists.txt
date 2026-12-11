@@ -72,6 +72,7 @@ add_executable(MihonQT
     src/source/JavascriptSource.cpp # Add JavascriptSource.cpp
     src/source/HtmlParser.cpp # Add HtmlParser.cpp
     src/util/ImageUtil.cpp # WebP and Image utility
+    src/util/ImageTransform.cpp # source-declared page decoding (#xor= / #unscramble=)
     src/util/CoverCache.cpp # Cover memory+disk cache
     src/network/NetworkAccessManager.cpp # Add NetworkAccessManager.cpp
     src/ui/reader/ReaderWidget.cpp
@@ -110,6 +111,7 @@ add_executable(MihonQT
     src/database/HistoryRepository.cpp
     src/source/ExtensionManager.cpp
     src/source/ExtensionRepoManager.cpp
+    src/source/ExtensionIndex.cpp
     src/ui/ExtensionsView.cpp
     src/ui/ExtensionManagerView.cpp
     src/ui/StatisticsView.cpp
@@ -188,7 +190,7 @@ if(BUILD_TESTS)
             ${CMAKE_CURRENT_SOURCE_DIR}/src/backup
         )
         target_link_libraries(${test_name} PRIVATE
-            Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Sql Qt6::Test Qt6::Network Qt6::Qml
+            Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Sql Qt6::Test Qt6::Network Qt6::Qml Qt6::Concurrent
             Qt6::WebEngineWidgets
             QuaZip::QuaZip
             PkgConfig::GUMBO PkgConfig::WEBP
@@ -199,6 +201,10 @@ if(BUILD_TESTS)
     add_mihon_test(test_html_parser tests/test_html_parser.cpp src/source/HtmlParser.cpp)
     add_mihon_test(test_chapter_sort tests/test_chapter_sort.cpp src/model/Chapter.cpp src/model/Manga.cpp)
     add_mihon_test(test_image_util tests/test_image_util.cpp src/util/ImageUtil.cpp)
+    add_mihon_test(test_image_transform tests/test_image_transform.cpp
+        src/util/ImageTransform.cpp
+        src/util/ImageUtil.cpp
+    )
     add_mihon_test(test_database tests/test_database.cpp
         src/database/DatabaseManager.cpp
         src/database/MangaRepository.cpp
@@ -227,6 +233,20 @@ if(BUILD_TESTS)
         src/model/Manga.cpp
         src/source/model/SChapter.cpp
     )
+    add_mihon_test(test_page_contract tests/test_page_contract.cpp
+        src/source/SourceBase.cpp
+        src/source/JavascriptSource.cpp
+        src/source/ExtensionManager.cpp
+        src/network/NetworkAccessManager.cpp
+        src/ui/WebViewDialog.cpp
+        src/source/HtmlParser.cpp
+        src/config/PreferenceManager.cpp
+        src/model/Manga.cpp
+        src/model/Chapter.cpp
+        src/source/model/SChapter.cpp
+        src/util/ImageTransform.cpp
+        src/util/ImageUtil.cpp
+    )
     add_mihon_test(test_spread_logic tests/test_spread_logic.cpp)
     add_mihon_test(test_theme_style tests/test_theme_style.cpp
         src/ui/ThemeManager.cpp
@@ -237,6 +257,17 @@ if(BUILD_TESTS)
         src/ui/ThemeManager.cpp
         src/config/PreferenceManager.cpp
         src/util/UpdateChecker.cpp
+    )
+    add_mihon_test(test_extension_list tests/test_extension_list.cpp
+        src/source/ExtensionIndex.cpp
+        src/ui/ExtensionManagerView.cpp
+        src/source/ExtensionRepoManager.cpp
+        src/source/ExtensionManager.cpp
+        src/network/NetworkAccessManager.cpp
+        src/ui/WebViewDialog.cpp
+        src/source/HtmlParser.cpp
+        src/ui/ThemeManager.cpp
+        src/config/PreferenceManager.cpp
     )
     add_mihon_test(test_statistics_view tests/test_statistics_view.cpp
         src/ui/StatisticsView.cpp

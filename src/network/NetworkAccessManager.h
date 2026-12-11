@@ -40,6 +40,17 @@ public:
     
     Q_INVOKABLE QJSValue get(const QString& url, const QJSValue& headers = QJSValue());
     Q_INVOKABLE QJSValue post(const QString& url, const QByteArray& data, const QJSValue& headers = QJSValue());
+    // Raw body as a binary string — one char per byte, so charCodeAt(i) is
+    // the byte value — for protocols `get` would mangle: it decodes every
+    // body as UTF-8 text, and protobuf (MANGA Plus) is not text.
+    Q_INVOKABLE QJSValue getBytes(const QString& url, const QJSValue& headers = QJSValue());
+    // Pause the calling script, e.g. to honour a host's rate limit. The wait
+    // is capped so a bad argument cannot park a worker thread for long.
+    Q_INVOKABLE void sleep(int ms);
+    // A version 4 UUID from the system's secure generator, for a session
+    // token an API expects (MANGA Plus): the engine's Math.random() is not
+    // one, and two clients seeding from the clock would collide.
+    Q_INVOKABLE QString randomUUID() const;
     // Set a session cookie for the source's own domain (e.g. Madara sites'
     // "toonily-mature=1" adult-content toggle, which is checked server-side).
     Q_INVOKABLE bool setCookie(const QString& name, const QString& value);
@@ -82,6 +93,10 @@ private:
     // or challenge markers in the body) open the WebView dialog.
     bool looksLikeChallenge(QNetworkReply* reply) const;
     bool solveChallenge(QNetworkReply* reply, const QString& url);
+    // One GET with challenge solving and retry, shared by get()/getBytes().
+    // Returns false with `failure` set to the value the script should get
+    // back (an Error for a blocked URL, {error} for a failed request).
+    bool fetchGet(const QString& url, const QJSValue& headers, QByteArray& data, QJSValue& failure);
 
 private:
     QNetworkAccessManager m_networkManager;

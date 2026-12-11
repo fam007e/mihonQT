@@ -35,7 +35,7 @@ public:
 
     // Chapters
     QList<SChapter> getChapterList(const Manga& manga) override;
-    QList<QString> getPageList(const Chapter& chapter) override;
+    QList<SPage> getPageList(const Chapter& chapter) override;
 
     // Helper to set base directory (specific to LocalSource, not in SourceBase)
     void setBaseDirectory(const QString& path);

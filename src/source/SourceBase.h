@@ -11,6 +11,7 @@
                          // below forwards a QList<Manga> by value
 class Chapter; // From src/model/Chapter.h
 #include "model/SChapter.h" // Include the correct SChapter definition
+#include "model/SPage.h"
 
 class SourceBase : public QObject
 {
@@ -51,7 +52,24 @@ public:
 
     // Chapters
     virtual QList<SChapter> getChapterList(const Manga& manga) = 0;
-    virtual QList<QString> getPageList(const Chapter& chapter) = 0;
+
+    // Reader pages of a chapter: image URL plus the request headers the
+    // source insists on (see SPage).
+    virtual QList<SPage> getPageList(const Chapter& chapter) = 0;
+
+    // Turns a page that came back lazy (see SPage) into a downloadable one.
+    // Called right before each such page is requested; the default returns
+    // the page as it is.
+    virtual SPage resolvePageUrl(const SPage& page, const Chapter& chapter)
+    {
+        Q_UNUSED(chapter);
+        return page;
+    }
+
+    // Optional one-liner shown when a browse listing comes back empty — for
+    // sources with nothing to browse (URL-driven: "paste a link in the search
+    // box"). Empty means no hint.
+    virtual QString emptyListingHint() const { return QString(); }
 
 signals:
     // Can add signals here for progress, errors, etc.

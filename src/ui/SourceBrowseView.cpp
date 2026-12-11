@@ -163,6 +163,7 @@ void SourceBrowseView::setupUi()
 
     m_statusLabel = new QLabel(this);
     m_statusLabel->setAlignment(Qt::AlignCenter);
+    m_statusLabel->setWordWrap(true);
     m_statusLabel->hide();
     mainLayout->addWidget(m_statusLabel);
 
@@ -562,7 +563,14 @@ void SourceBrowseView::onMangaFetchFinished()
 
     if (m_fullScreenLoad) {
         m_progressBar->hide();
-        m_statusLabel->hide();
+        // A source with nothing to browse can say so itself (URL-driven
+        // sources: "paste a link in the search box")
+        const QString hint = list.isEmpty() && m_source ? m_source->emptyListingHint() : QString();
+        if (hint.isEmpty()) {
+            m_statusLabel->hide();
+        } else {
+            m_statusLabel->setText(hint);
+        }
         m_mangaListView->show();
         m_popularBtn->setEnabled(true);
         m_latestBtn->setEnabled(m_source ? m_source->supportsLatest() : true);
