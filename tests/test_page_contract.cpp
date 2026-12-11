@@ -146,6 +146,7 @@ private slots:
     void sleepIsCapped();
     void randomUUIDIsVersion4();
     void engineHandedOverArrays();
+    void packageNameFallsBackToTheWholeFileName();
     // Local debugging aid: drive a REAL extension end-to-end through the
     // engine (network included) the way the reader does:
     //   MIHONQT_PROBE_EXT=/path/to/<pkg>.js  MIHONQT_PROBE_QUERY=<query or link>
@@ -493,6 +494,53 @@ void TestPageContract::engineHandedOverArrays()
         "})()").arg(quote(server.url("/list"))));
     qInfo() << "Array methods on an engine-handed array:" << iterated.toString();
     QVERIFY(iterated.toString().startsWith(QStringLiteral("2|a|b|")));
+}
+
+void TestPageContract::packageNameFallsBackToTheWholeFileName()
+{
+    // Without a pkg field the trust list knows a source by its file name
+    // without ".js" — the whole of it. The field used to be read as the
+    // literal "undefined" when it was missing, so that one name stood for
+    // every such source, and "en" would be every English one.
+    RawServer server("[]");
+    const QString script = QStringLiteral(
+        "var source = { name: \"PkgTest\", id: 1234577, lang: \"en\", baseUrl: \"https://base.example\",\n"
+        "  getPopularManga: function () { return Network.get(%1); } };");
+    const QString dotted = m_dir.filePath("en.sample.js");
+    QVERIFY(writeScript(dotted, script.arg(quote(server.url("/list")))));
+    JavascriptSource source(dotted);
+    const QString plain = m_dir.filePath("plain.js");
+    QVERIFY(writeScript(plain, script.arg(quote(server.url("/plain")))));
+    JavascriptSource plainSource(plain);
+
+    const QVariant trustBefore = PreferenceManager::instance().value(PreferenceManager::TRUSTED_EXTENSIONS);
+    struct RestoreTrust {
+        QVariant value;
+        ~RestoreTrust() { PreferenceManager::instance().setValue(PreferenceManager::TRUSTED_EXTENSIONS, value); }
+    } restoreTrust{trustBefore};
+    ExtensionManager& extensions = ExtensionManager::instance();
+
+    // What a missing pkg field used to leave behind: no name to trust by
+    extensions.setTrusted(QStringLiteral("undefined"), true);
+    source.getPopularManga(1);
+    QVERIFY(server.requests().isEmpty());
+
+    // Nor the part before the first dot: that is every English source
+    extensions.setTrusted(QStringLiteral("undefined"), false);
+    extensions.setTrusted(QStringLiteral("en"), true);
+    source.getPopularManga(1);
+    QVERIFY(server.requests().isEmpty());
+
+    // Trusted by its whole file name: the request leaves
+    extensions.setTrusted(QStringLiteral("en"), false);
+    extensions.setTrusted(QStringLiteral("en.sample"), true);
+    source.getPopularManga(1);
+    QVERIFY(server.requests().contains("GET /list "));
+
+    // A file name without a dot is its package name, as before
+    extensions.setTrusted(QStringLiteral("plain"), true);
+    plainSource.getPopularManga(1);
+    QVERIFY(server.requests().contains("GET /plain "));
 }
 
 void TestPageContract::realExtensionProbe()

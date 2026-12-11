@@ -31,7 +31,8 @@ MihonQT aims to bring the best features of the Mihon Android app to the desktop,
 - **Full Keyboard Navigation:** Rail-focused hub-and-spoke navigation with Esc/Enter/arrows.
 - **Tracking Services Integration:** Full OAuth sync for **AniList**, **MyAnimeList (MAL)**, and **MangaUpdates (Baka-Updates)** with automatic progress update, ratings (`★ 0.0 - 10.0`), and library pre-fill.
 - **Batch Chapter Management:** Range selection with <kbd>Shift</kbd> + Click, one-click "Mark previous chapters as read" (keeps target chapter unread so you can read it immediately), and bulk download/bookmarking.
-- **JavaScript Extensions:** HTML5-correct parsing (Gumbo) with CSS selectors, run off the UI thread.
+- **JavaScript Extensions:** HTML5-correct parsing (Gumbo) with CSS selectors, run off the UI thread; one alphabetical list across every repository you add, refreshed with `F5`.
+- **Pages the Way a Site Serves Them:** Extensions can send per-page request headers, short-lived page addresses resolved right before a page is shown, and encrypted or shuffled images the app decodes (MANGA Plus, VIZ).
 - **Mihon Android Backup Restore:** Import `.tachibk` backups exported from the Mihon Android app (favorites, read state, bookmarks, saved page, history, categories).
 - **Advanced Source Filters:** The Filters chip in Browse shapes searches and the listing itself — WeebCentral, HiperDex and MangaDex ship filters today.
 - **Living History & Updates:** Cover thumbnails, cover/title click opens the manga, selective clearing; both views refresh the moment you finish reading.

@@ -39,8 +39,12 @@ cmake --build build -j$(nproc)
 - **Native widget style support** — run the app with your desktop's own Qt
   style (Breeze, Oxygen, Kvantum, Fusion, System default) or the built-in
   Material look
-- **JavaScript extensions** — full HTML5 parsing with CSS selectors, running
-  off the UI thread; repository browsing with Install All / Update All
+- **JavaScript extensions** — HTML5 parsing with CSS selectors, running off
+  the UI thread; one alphabetical list across every repository, refreshed
+  with `F5`, with Install All / Update All. Sources can serve pages the way
+  their site does: per-page request headers, short-lived addresses resolved
+  right before a page is shown, and encrypted or shuffled images the app
+  decodes (MANGA Plus, VIZ)
 - **Mihon Android theming** — the same Material 3 palettes, plus AMOLED
 - **Library management** — categories, unread/download badges, filters,
   download queue, reading history

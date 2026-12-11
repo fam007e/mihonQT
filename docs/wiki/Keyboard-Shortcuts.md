@@ -36,6 +36,15 @@ returns.
 | `Right-Click` | Open context menu (Mark as Read/Unread, Mark Previous as Read, Bookmark, Select Multiple) |
 | `Esc` | Clear chapter selection mode / close tracking overlay / back |
 
+## More > Extensions
+
+| Key / Mouse | Action |
+|---|---|
+| `F5` / `Refresh` button | Fetch the extension lists of every repository again |
+| Double-click an entry | Install it (asks first) |
+| `Trust` / `Untrust` button, or right-click → Trust Extension | Let a source fetch from hosts other than its site, or withdraw that |
+| URL field + `Add Repo` | Add a repository |
+
 ## History
 
 | Key / Mouse | Action |

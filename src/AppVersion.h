@@ -4,39 +4,28 @@
 #include <QString>
 
 namespace AppVersion {
-    constexpr const char* VERSION = "0.5.0-alpha";
-    constexpr int VERSION_CODE = 500;
+    constexpr const char* VERSION = "0.6.0-alpha";
+    constexpr int VERSION_CODE = 600;
 
     inline QString getChangelog() {
         return QStringLiteral(
-            "### 📦 Mihon Android Backup Restore\n"
-            "- **Settings → Data and storage → Restore Backup** now accepts `.tachibk` files exported by the Mihon Android app.\n"
-            "- Favorites, chapter read state, bookmarks, saved page, reading history and categories merge into your library; existing entries are never regressed.\n\n"
-            "### 🔎 Advanced Source Filters\n"
-            "- A **Filters** chip in Browse opens a per-source filter sheet — Status, Sort, Order, Official translation (per source) — and shapes the active search, or the listing itself when no query is typed.\n"
-            "- **WeebCentral**, **HiperDex** and **MangaDex** ship filters; Webtoons.com and the Madara-based sites have no server-side filters, so they show none rather than decorative ones.\n"
-            "- Search pagination fixed for MangaDex, WeebCentral and HiperDex — page 2+ used to repeat page 1.\n\n"
+            "### 🧩 Extensions Screen\n"
+            "- Available extensions are listed **alphabetically**, with the language variants of one source kept together, however many repositories you have added.\n"
+            "- **Refresh** (or **F5**) fetches the extension lists again, so an extension published after you started the app shows up without a restart. The header says how many extensions are listed and when the lists were last updated; a repository that cannot be reached keeps its entries and is named there.\n"
+            "- Trusting or untrusting an extension no longer downloads the list again.\n\n"
             "### 📖 Reader\n"
-            "- **Color filters**: Grayscale, Invert and a paper-like Warm tint, applied to the page canvas only.\n"
-            "- **Presets**: one-tap Day / Dim / Night / Sepia combinations of brightness + filter.\n"
-            "- **F11** toggles fullscreen while reading (reader-scoped — the window restores when you leave); fullscreen follows the setting on entry.\n"
-            "- Fixed: a slight brightness reduction turned the whole page black under themed app styles.\n\n"
-            "### 🕘 History & Updates\n"
-            "- History entries show the manga's **cover**; clicking the cover/title opens the manga, clicking elsewhere resumes reading.\n"
-            "- **Selective clearing**: Select mode with checkboxes, or right-click an entry to remove it.\n"
-            "- Library cards now show a muted **Caught up** chip instead of nothing once every chapter is read, plus true unread counts (restore your Android backup and One Piece stops saying 1200).\n"
-            "- History and Updates now refresh the moment you leave the reader.\n\n"
-            "### ⚙️ Display Settings\n"
-            "- **Relative Time** and **Date Format** now actually work — History and Updates show Mihon-style ages (\"3 hours ago\") or your chosen absolute format.\n"
-            "- \u2026and the settings that never did anything (Images in Description, App Language) are gone instead of pretending.\n\n"
-            "### 🧩 Extensions & Updates\n"
-            "- **Install All / Update All** in the extension manager, with a single summary.\n"
-            "- New **Check for updates** (More) plus a daily silent check against GitHub Releases.\n\n"
+            "- Sources can now serve pages the way their site does: with **per-page request headers**, with **addresses that expire** (resolved one page at a time, right before the page is shown) and as **encrypted or shuffled images** that the app decodes before display.\n"
+            "- A source that has nothing to browse can say so: the page shows its hint instead of an empty list.\n\n"
+            "### 🌐 New Sources\n"
+            "- **Cubari**: paste a cubari.moe link (or an imgur, imgchest, catbox or Reddit gallery link) into the search box.\n"
+            "- **MANGA Plus by SHUEISHA** in nine languages: mark it **Trusted** in More > Extensions, since its API lives on another host.\n"
+            "- **VIZ Shonen Jump** and **VIZ Manga**: free chapters, available in a limited set of countries.\n"
+            "- Press **Refresh** in More > Extensions to list them.\n\n"
             "### 🛠 Fixes\n"
-            "- Right-clicking a chapter row could crash the app when the list rebuilt while the menu was open — context menus no longer run a nested event loop (reproduced and regression-tested).\n"
-            "- The backup parser decodes protobuf fixed fields endian-safely.\n"
-            "- **System widget style fixes**: light-on-light text in Updates/History/Settings/Extensions, black right-click menus and combobox dropdowns, doubled text in the Widget Style dropdown, and a startup crash they triggered — native styles now draw consistent, readable popups.\n"
-            "- Library card clicks no longer crash when the grid rebuilds; bogus download badges (every relative-URL chapter counted as downloaded) are gone — downloaded now means actually on disk."
+            "- Memory no longer grows with every page an extension parses: each parsed page is released with the call that read it.\n"
+            "- An extension file without a `pkg` field is known to the trust list by its full file name. Such files used to share a single name, so trusting one of them trusted them all.\n\n"
+            "### For Extension Authors\n"
+            "- New in scripts: `Network.getBytes`, `Network.sleep`, `Network.randomUUID`, request headers on `get` and `post`, page objects with `lazy` and `resolvePageUrl`, and `emptyListingHint`. The [Extensions](https://github.com/fam007e/mihonQT/wiki/Extensions) page has the details.\n"
         );
     }
 }
