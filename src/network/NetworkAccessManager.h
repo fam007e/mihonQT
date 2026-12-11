@@ -47,6 +47,10 @@ public:
     // Pause the calling script, e.g. to honour a host's rate limit. The wait
     // is capped so a bad argument cannot park a worker thread for long.
     Q_INVOKABLE void sleep(int ms);
+    // A version 4 UUID from the system's secure generator, for a session
+    // token an API expects (MANGA Plus): the engine's Math.random() is not
+    // one, and two clients seeding from the clock would collide.
+    Q_INVOKABLE QString randomUUID() const;
     // Set a session cookie for the source's own domain (e.g. Madara sites'
     // "toonily-mature=1" adult-content toggle, which is checked server-side).
     Q_INVOKABLE bool setCookie(const QString& name, const QString& value);

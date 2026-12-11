@@ -3,6 +3,7 @@
 #include <QEventLoop>
 #include <QDebug>
 #include <QThread>
+#include <QUuid>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonArray>
@@ -279,6 +280,11 @@ QJSValue NetworkAccessManager::getBytes(const QString& url, const QJSValue& head
 void NetworkAccessManager::sleep(int ms)
 {
     QThread::msleep(qBound(0, ms, 5000));
+}
+
+QString NetworkAccessManager::randomUUID() const
+{
+    return QUuid::createUuid().toString(QUuid::WithoutBraces);
 }
 
 bool NetworkAccessManager::fetchGet(const QString& url, const QJSValue& headers, QByteArray& data, QJSValue& failure)

@@ -8,6 +8,8 @@
 #include <QJSEngine>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
+#include <QRegularExpression>
+#include <QSet>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTcpServer>
@@ -142,6 +144,7 @@ private slots:
     void getBytesReturnsRawBody();
     void getBytesFailures();
     void sleepIsCapped();
+    void randomUUIDIsVersion4();
     void engineHandedOverArrays();
     // Local debugging aid: drive a REAL extension end-to-end through the
     // engine (network included) the way the reader does:
@@ -440,6 +443,26 @@ void TestPageContract::sleepIsCapped()
     QVERIFY(timer.elapsed() < 5500); // capped at 5 s, not an hour
 }
 
+void TestPageContract::randomUUIDIsVersion4()
+{
+    QJSEngine engine;
+    // Owned by the engine, as in JavascriptSource::callJsMethod: it has to
+    // outlive the JS wrapper that points at it
+    auto* net = new NetworkAccessManager(&engine, &engine);
+    engine.globalObject().setProperty("Network", engine.newQObject(net));
+
+    // RFC 4122: the version nibble is 4, the variant nibble 8 to b
+    const QRegularExpression shape(
+        QStringLiteral("^([0-9a-f]{8})-([0-9a-f]{4})-4([0-9a-f]{3})-[89ab][0-9a-f]{3}-([0-9a-f]{12})$"));
+    QSet<QString> seen;
+    for (int i = 0; i < 50; ++i) {
+        const QString uuid = engine.evaluate(QStringLiteral("Network.randomUUID()")).toString();
+        QVERIFY2(shape.match(uuid).hasMatch(), qPrintable(uuid));
+        QVERIFY(!seen.contains(uuid));
+        seen.insert(uuid);
+    }
+}
+
 void TestPageContract::engineHandedOverArrays()
 {
     // How JSON arrays reach a script: sources rely on `length` + indexing,
@@ -458,6 +481,18 @@ void TestPageContract::engineHandedOverArrays()
         "})()").arg(quote(server.url("/list"))));
     qInfo() << "JSON array as the engine hands it over:" << shape.toString();
     QCOMPARE(shape.toString(), QStringLiteral("object|2|string|b|false"));
+
+    // The Array methods applied generically do work on it — Cubari reads a
+    // page list that way
+    const QJSValue iterated = engine.evaluate(QStringLiteral(
+        "(function () {"
+        "  var v = Network.get(%1);"
+        "  var out = [];"
+        "  Array.prototype.forEach.call(v, function (page) { out.push(page); });"
+        "  return [out.length, out[0], out[1].src, typeof v.forEach].join('|');"
+        "})()").arg(quote(server.url("/list"))));
+    qInfo() << "Array methods on an engine-handed array:" << iterated.toString();
+    QVERIFY(iterated.toString().startsWith(QStringLiteral("2|a|b|")));
 }
 
 void TestPageContract::realExtensionProbe()
