@@ -416,5 +416,10 @@ QObject* HtmlParser::parse(const QString& html)
     doc->output = gumbo_parse_with_options(&kGumboDefaultOptions, doc->buffer.constData(), doc->buffer.size());
     if (!doc->output || !doc->output->root) return nullptr;
 
-    return new HtmlElement(doc, doc->output->root);
+    // Parented to the parser like select()'s results, so the whole parse
+    // goes with the engine: left unparented, every Html.parse() kept its
+    // page for the life of the process
+    HtmlElement* root = new HtmlElement(doc, doc->output->root);
+    root->setParent(this);
+    return root;
 }
