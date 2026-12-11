@@ -206,9 +206,15 @@ JavascriptSource::JavascriptSource(const QString& scriptPath, QJSEngine* /*engin
         // toString() of an absent property is the literal "undefined"
         const QJSValue hint = sourceObj.property("emptyListingHint");
         m_emptyListingHint = hint.isString() ? hint.toString() : QString();
-        m_pkgName = sourceObj.property("pkg").toString();
+        // toString() of an absent property is the literal "undefined" — which
+        // would have been the name of every source that leaves pkg out
+        const QJSValue pkg = sourceObj.property("pkg");
+        m_pkgName = pkg.isString() ? pkg.toString() : QString();
         if (m_pkgName.isEmpty()) {
-            m_pkgName = QFileInfo(m_scriptPath).baseName();
+            // The trust list then knows the source by its file name without
+            // ".js" — the whole of it: "en.weebcentral.js" is
+            // "en.weebcentral", not "en", which every English source shares
+            m_pkgName = QFileInfo(m_scriptPath).completeBaseName();
         }
         // initEngine destructs here safely — no JS objects leaked
     }
