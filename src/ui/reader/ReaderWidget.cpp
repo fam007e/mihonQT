@@ -7,6 +7,7 @@
 #include "../../model/Chapter.h"
 #include "../../model/ChapterSort.h"
 #include "../../util/ImageUtil.h"
+#include "../../util/ImageTransform.h"
 #include "../../network/NetworkAccessManager.h"
 #include "../../source/LocalSource.h"
 #include "../../database/ChapterRepository.h"
@@ -268,6 +269,10 @@ void ReaderWidget::clearChapterContent()
         delete item;
     }
     m_webtoonLabels.clear();
+    // Anything still downloading belongs to the chapter being left
+    ++m_pageGeneration;
+    m_lazyQueue.clear();
+    m_lazyInFlight = 0;
     // Clear Paged content
     m_loadedPages.clear();
     m_pagedLabel->clear();
@@ -413,6 +418,18 @@ void ReaderWidget::loadAndDisplayPages(const Chapter& chapter, bool startAtEnd)
     }
 }
 
+// Shared QNAM for reading with cookies and connection reuse
+static QNetworkAccessManager* readerNetworkAccessManager()
+{
+    static QNetworkAccessManager* s_readerNam = nullptr;
+    if (!s_readerNam) {
+        s_readerNam = new QNetworkAccessManager(qApp);
+        s_readerNam->setCookieJar(NetworkAccessManager::sharedCookieJar());
+        NetworkAccessManager::sharedCookieJar()->setParent(qApp);
+    }
+    return s_readerNam;
+}
+
 void ReaderWidget::loadOnlineChapter(const Chapter& chapter, bool startAtEnd)
 {
     // 1. Get Source
@@ -423,18 +440,18 @@ void ReaderWidget::loadOnlineChapter(const Chapter& chapter, bool startAtEnd)
     }
 
     // 2. Fetch Page List (Urls)
-    QList<QString> pageUrls = source->getPageList(chapter);
+    QList<SPage> pages = source->getPageList(chapter);
 
-    if (pageUrls.isEmpty()) {
+    if (pages.isEmpty()) {
          qDebug() << "ReaderWidget: No pages found from source.";
          QLabel* label = new QLabel("No pages returned from source.", m_contentWidget);
          m_contentLayout->addWidget(label);
          return;
     }
 
-    qDebug() << "ReaderWidget: Loaded" << pageUrls.size() << "page URLs from source.";
-    m_loadedPages.resize(pageUrls.size());
-    for (int i = 0; i < pageUrls.size(); ++i) {
+    qDebug() << "ReaderWidget: Loaded" << pages.size() << "page URLs from source.";
+    m_loadedPages.resize(pages.size());
+    for (int i = 0; i < pages.size(); ++i) {
         QLabel* label = new QLabel(m_contentWidget);
         label->setAlignment(Qt::AlignCenter);
         label->setStyleSheet("background-color: black;");
@@ -446,9 +463,9 @@ void ReaderWidget::loadOnlineChapter(const Chapter& chapter, bool startAtEnd)
     // Mihon resume behaviour (when not explicitly jumping to an end):
     // a partially read chapter opens at its saved page; a chapter read to
     // the end continues straight into the next one.
-    if (!startAtEnd && pageUrls.size() > 0) {
+    if (!startAtEnd && pages.size() > 0) {
         const int saved = chapter.lastPageRead();
-        if (saved >= pageUrls.size() - 1) {
+        if (saved >= pages.size() - 1) {
             for (int i = 0; i < m_chapters.size(); ++i) {
                 if (m_chapters[i].id() == chapter.id()) {
                     if (i + 1 < m_chapters.size()) {
@@ -462,7 +479,7 @@ void ReaderWidget::loadOnlineChapter(const Chapter& chapter, bool startAtEnd)
                 }
             }
         } else if (saved > 0) {
-            m_currentPageIndex = qMin(saved, pageUrls.size() - 1);
+            m_currentPageIndex = qMin(saved, pages.size() - 1);
             qDebug() << "ReaderWidget: resuming at page" << m_currentPageIndex + 1;
         }
     }
@@ -485,14 +502,6 @@ void ReaderWidget::loadOnlineChapter(const Chapter& chapter, bool startAtEnd)
         updateView();
     }
 
-    // Shared QNAM for reading with cookies and connection reuse
-    static QNetworkAccessManager* s_readerNam = nullptr;
-    if (!s_readerNam) {
-        s_readerNam = new QNetworkAccessManager(qApp);
-        s_readerNam->setCookieJar(NetworkAccessManager::sharedCookieJar());
-        NetworkAccessManager::sharedCookieJar()->setParent(qApp);
-    }
-
     // Determine referer for page requests (manga CDNs require the chapter page referer)
     QString chapterReferer = chapter.url();
     QString baseUrl = source->baseUrl();
@@ -504,34 +513,100 @@ void ReaderWidget::loadOnlineChapter(const Chapter& chapter, bool startAtEnd)
         chapterReferer = baseUrl.endsWith('/') ? baseUrl : (baseUrl + "/");
     }
 
-    int pageIndex = 0;
-    for (const QString& url : pageUrls) {
-        QString fullPageUrl = url;
-        if (fullPageUrl.startsWith("/")) {
-            fullPageUrl = baseUrl + fullPageUrl;
+    // Everything the source gave a ready URL for is requested at once;
+    // lazy pages are resolved and requested as they come up.
+    m_lazyChapter = chapter;
+    m_lazyChapterReferer = chapterReferer;
+    m_lazyBaseUrl = baseUrl;
+    m_lazyQueue.clear();
+    for (int i = 0; i < pages.size(); ++i) {
+        if (pages[i].lazy) {
+            LazyPage lazy;
+            lazy.index = i;
+            lazy.page = pages[i];
+            m_lazyQueue.append(lazy);
+        } else {
+            startPageDownload(pages[i], i, false, chapterReferer, baseUrl, m_pageGeneration);
         }
+    }
+    pumpLazyPages();
+}
 
-        QNetworkRequest req{QUrl(fullPageUrl)};
-        NetworkAccessManager::applyImageHeaders(req, chapterReferer);
-        req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
+// Two lazy pages in flight: the next address is asked for while the previous
+// page is still downloading, and no earlier than that (VIZ signs its page
+// addresses for about ten seconds).
+static const int kLazyPagesInFlight = 2;
 
-        QNetworkReply* reply = s_readerNam->get(req);
-        connect(reply, &QNetworkReply::finished, this, [this, reply, pageIndex]() {
+void ReaderWidget::startPageDownload(const SPage& page, int pageIndex, bool queued,
+                                     const QString& chapterReferer, const QString& baseUrl, quint64 generation)
+{
+    QString fullPageUrl = page.url;
+    if (fullPageUrl.startsWith("/")) {
+        fullPageUrl = baseUrl + fullPageUrl;
+    }
+    if (fullPageUrl.isEmpty()) {
+        qWarning() << "ReaderWidget: Page" << pageIndex << "has no address to download";
+        if (queued && generation == m_pageGeneration) {
+            --m_lazyInFlight;
+            pumpLazyPages();
+        }
+        return;
+    }
+
+    QNetworkRequest req{QUrl(fullPageUrl)};
+    NetworkAccessManager::applyImageHeaders(req, chapterReferer);
+    // Headers the source attached to this page (session-bound image URLs)
+    for (auto it = page.headers.constBegin(); it != page.headers.constEnd(); ++it) {
+        req.setRawHeader(it.key(), it.value());
+    }
+    req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
+
+    QNetworkReply* reply = readerNetworkAccessManager()->get(req);
+    connect(reply, &QNetworkReply::finished, this, [this, reply, pageIndex, fullPageUrl, queued, generation]() {
+        // A reply for a chapter the reader has left is not shown
+        if (generation == m_pageGeneration) {
             if (reply->error() == QNetworkReply::NoError) {
                 QByteArray data = reply->readAll();
-                QImage img = ImageUtil::loadFromData(data); // WebP support!
+                // WebP support, plus whatever the URL's fragment asks for
+                // (#xor= / #unscramble= — see ImageTransform)
+                QImage img = ImageTransform::loadPage(fullPageUrl, data);
                 if (!img.isNull()) {
                      emit pageLoaded(img, pageIndex);
                 } else {
                      qWarning() << "ReaderWidget: Failed to decode page" << pageIndex << "image data size:" << data.size();
                 }
             } else {
-                qWarning() << "ReaderWidget: Failed to download page" << pageIndex << reply->errorString();
+                 qWarning() << "ReaderWidget: Failed to download page" << pageIndex << reply->errorString();
             }
-            reply->deleteLater();
-        });
+        }
+        reply->deleteLater();
+        // Only once that reply is on its way out does the queue advance
+        if (queued && generation == m_pageGeneration) {
+            --m_lazyInFlight;
+            pumpLazyPages();
+        }
+    });
+}
 
-        pageIndex++;
+void ReaderWidget::pumpLazyPages()
+{
+    if (m_lazyQueue.isEmpty()) return;
+    SourceBase* source = m_sourceManager->getSourceById(m_currentManga.source());
+    while (!m_lazyQueue.isEmpty() && m_lazyInFlight < kLazyPagesInFlight) {
+        const LazyPage next = m_lazyQueue.takeFirst();
+        ++m_lazyInFlight;
+        // Resolving is a source call — a network round trip for most — so it
+        // runs off the UI thread the way the browse listings do, and the
+        // request goes out the moment the address comes back
+        const quint64 generation = m_pageGeneration;
+        const Chapter chapter = m_lazyChapter;
+        QtConcurrent::run([source, chapter, page = next.page]() {
+            return source ? source->resolvePageUrl(page, chapter) : page;
+        }).then(this, [this, next, generation](QFuture<SPage> future) {
+            // A page of a chapter the reader has left in the meantime
+            if (generation != m_pageGeneration) return;
+            startPageDownload(future.result(), next.index, true, m_lazyChapterReferer, m_lazyBaseUrl, generation);
+        });
     }
 }
 

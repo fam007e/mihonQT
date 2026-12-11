@@ -81,6 +81,8 @@ void NetworkAccessManager::applyCustomHeaders(QNetworkRequest& request, const QJ
         QJSValueIterator it(headers);
         while (it.hasNext()) {
             it.next();
+            // The iterator also yields the object itself, unnamed.
+            if (it.name().isEmpty()) continue;
             request.setRawHeader(it.name().toUtf8(), it.value().toString().toUtf8());
         }
     }
@@ -244,69 +246,97 @@ bool NetworkAccessManager::solveChallenge(QNetworkReply* reply, const QString& u
 
 QJSValue NetworkAccessManager::get(const QString& url, const QJSValue& headers)
 {
-    if (!isUrlAllowed(url)) {
-        if (m_engine) {
-            return m_engine->newErrorObject(QJSValue::GenericError, "Requested URL is not allowed: " + url);
-        }
-        return QJSValue();
-    }
+    QByteArray data;
+    QJSValue failure;
+    if (!fetchGet(url, headers, data, failure)) return failure;
 
-    QNetworkRequest request = QNetworkRequest(QUrl(url));
-    request.setHeader(QNetworkRequest::UserAgentHeader, browserUserAgent());
-    applyBrowserHeaders(request);
-    applyCustomHeaders(request, headers);
-    QNetworkReply *reply = m_networkManager.get(request);
-
-    QEventLoop loop;
-    connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
-    loop.exec(); // Blocks until the reply finishes
-
-    // Process the reply synchronously for returning QJSValue
+    // Try to parse as JSON, otherwise return as string
     QJSValue result;
-    if (reply->error() == QNetworkReply::NoError) {
-        QByteArray data = reply->readAll();
-
-        // Cloudflare managed challenges can come back as HTTP 200 with an
-        // HTML interstitial (observed on api.mangadex.org) — treat those as
-        // challenges too, or JS sources just see 2 KB of doctype-html.
-        if (bodyLooksLikeChallenge(data)) {
-            qWarning() << "200 response carries a challenge page for" << url << "- opening WebView interceptor...";
-            if (solveChallenge(reply, url)) {
-                reply->deleteLater();
-                return this->get(url, headers); // Retry with the harvested cookies
-            }
-        }
-
-        // Try to parse as JSON, otherwise return as string
-        QJsonParseError parseError;
-        QJsonDocument doc = QJsonDocument::fromJson(data, &parseError);
-        if (parseError.error == QJsonParseError::NoError) {
-            if (doc.isObject() && m_engine) {
-                result = m_engine->toScriptValue(doc.object().toVariantMap());
-            } else if (doc.isArray() && m_engine) {
-                result = m_engine->toScriptValue(doc.array().toVariantList());
-            } else if (m_engine) {
-                result = m_engine->toScriptValue(QString::fromUtf8(data));
-            }
+    QJsonParseError parseError;
+    QJsonDocument doc = QJsonDocument::fromJson(data, &parseError);
+    if (parseError.error == QJsonParseError::NoError) {
+        if (doc.isObject() && m_engine) {
+            result = m_engine->toScriptValue(doc.object().toVariantMap());
+        } else if (doc.isArray() && m_engine) {
+            result = m_engine->toScriptValue(doc.array().toVariantList());
         } else if (m_engine) {
             result = m_engine->toScriptValue(QString::fromUtf8(data));
         }
-    } else {
-        if (solveChallenge(reply, url)) {
-            reply->deleteLater();
-            return this->get(url, headers); // Retry the request with the new cookies
+    } else if (m_engine) {
+        result = m_engine->toScriptValue(QString::fromUtf8(data));
+    }
+    return result;
+}
+
+QJSValue NetworkAccessManager::getBytes(const QString& url, const QJSValue& headers)
+{
+    QByteArray data;
+    QJSValue failure;
+    if (!fetchGet(url, headers, data, failure)) return failure;
+    return m_engine ? m_engine->toScriptValue(QString::fromLatin1(data)) : QJSValue();
+}
+
+void NetworkAccessManager::sleep(int ms)
+{
+    QThread::msleep(qBound(0, ms, 5000));
+}
+
+bool NetworkAccessManager::fetchGet(const QString& url, const QJSValue& headers, QByteArray& data, QJSValue& failure)
+{
+    static const int maxAttempts = 3;
+    for (int attempt = 0; attempt < maxAttempts; ++attempt) {
+        if (!isUrlAllowed(url)) {
+            if (m_engine) {
+                failure = m_engine->newErrorObject(QJSValue::GenericError, "Requested URL is not allowed: " + url);
+            }
+            return false;
         }
 
-        qWarning() << "Network GET request failed:" << reply->errorString();
-        if (m_engine) {
-            QJsonObject errorObject;
-            errorObject["error"] = reply->errorString();
-            result = m_engine->toScriptValue(errorObject.toVariantMap());
+        QNetworkRequest request = QNetworkRequest(QUrl(url));
+        request.setHeader(QNetworkRequest::UserAgentHeader, browserUserAgent());
+        applyBrowserHeaders(request);
+        applyCustomHeaders(request, headers);
+        QNetworkReply *reply = m_networkManager.get(request);
+
+        QEventLoop loop;
+        connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
+        loop.exec(); // Blocks until the reply finishes
+
+        const bool ok = (reply->error() == QNetworkReply::NoError);
+        bool retry = false;
+        if (ok) {
+            data = reply->readAll();
+
+            // Cloudflare managed challenges can come back as HTTP 200 with an
+            // HTML interstitial (observed on api.mangadex.org) — treat those as
+            // challenges too, or JS sources just see 2 KB of doctype-html.
+            if (bodyLooksLikeChallenge(data)) {
+                qWarning() << "200 response carries a challenge page for" << url << "- opening WebView interceptor...";
+                retry = solveChallenge(reply, url);
+            }
+        } else {
+            // Retry once the WebView dialog has produced clearance cookies
+            retry = solveChallenge(reply, url);
+            if (!retry) {
+                qWarning() << "Network GET request failed:" << reply->errorString();
+                if (m_engine) {
+                    QJsonObject errorObject;
+                    errorObject["error"] = reply->errorString();
+                    failure = m_engine->toScriptValue(errorObject.toVariantMap());
+                }
+            }
         }
+        reply->deleteLater();
+        // true = the body in `data` is the response, for better or worse
+        if (!retry) return ok;
     }
 
-    reply->deleteLater();
-    return result;
+    if (m_engine) {
+        QJsonObject errorObject;
+        errorObject["error"] = "Bot challenge could not be solved for " + url;
+        failure = m_engine->toScriptValue(errorObject.toVariantMap());
+    }
+    return false;
 }
 
 QJSValue NetworkAccessManager::post(const QString& url, const QByteArray& data, const QJSValue& headers)

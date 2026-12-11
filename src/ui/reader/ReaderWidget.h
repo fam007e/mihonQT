@@ -10,6 +10,7 @@
 #include <QPainter>
 #include "../../model/Manga.h"
 #include "../../model/Chapter.h"
+#include "../../source/model/SPage.h"
 #include "../../database/MangaRepository.h"
 #include "../../database/ChapterRepository.h"
 #include "../../database/HistoryRepository.h"
@@ -96,6 +97,14 @@ private:
     void clearChapterContent();
     void loadAndDisplayPages(const Chapter& chapter, bool startAtEnd = false);
     void loadOnlineChapter(const Chapter& chapter, bool startAtEnd = false); // New method
+    // Requests one online page and decodes what comes back. Pages a source
+    // marks lazy (see SPage) go through pumpLazyPages instead of the batch
+    // loop: resolved — off the UI thread, like the browse listings — right
+    // before the request, because what the source returns can be short-lived
+    // (VIZ signs its page URLs for ~10 seconds).
+    void startPageDownload(const SPage& page, int pageIndex, bool queued,
+                           const QString& chapterReferer, const QString& baseUrl, quint64 generation);
+    void pumpLazyPages();
     void setupWebtoonView();
     void setupPagedView();
     void updateView();
@@ -147,6 +156,22 @@ private:
     QWidget *m_contentWidget;
     QVBoxLayout *m_contentLayout;
     QVector<QLabel*> m_webtoonLabels;
+
+    // Lazy online pages still to resolve, in reading order, and the context
+    // they are resolved in; m_lazyInFlight counts pages being resolved or
+    // downloaded. m_pageGeneration is bumped whenever chapter content is
+    // cleared, so replies still arriving for the chapter being left are
+    // dropped instead of landing in the new one's pages.
+    struct LazyPage {
+        int index = 0;
+        SPage page;
+    };
+    QVector<LazyPage> m_lazyQueue;
+    Chapter m_lazyChapter;
+    QString m_lazyChapterReferer;
+    QString m_lazyBaseUrl;
+    int m_lazyInFlight = 0;
+    quint64 m_pageGeneration = 0;
 
     // Paged View
     QScrollArea *m_pagedScrollArea;

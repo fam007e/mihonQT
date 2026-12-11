@@ -121,18 +121,41 @@ static QList<SChapter> extractChapterList(const QJSValue& jsResult)
     return chapterList;
 }
 
-static QList<QString> extractPageList(const QJSValue& jsResult)
+// A page is either a URL string or { url, headers?: { "Name": "value" },
+// lazy?: true }. The object form is also what resolvePageUrl returns.
+static void readPageObject(const QJSValue& jsPage, SPage& page)
 {
-    QList<QString> pageList;
+    const QString url = safeStr(jsPage, "url");
+    if (!url.isEmpty()) page.url = url;
+    const QJSValue jsHeaders = jsPage.property("headers");
+    if (jsHeaders.isObject()) {
+        page.headers.clear();
+        QJSValueIterator it(jsHeaders);
+        while (it.hasNext()) {
+            it.next();
+            // The iterator also yields the object itself, unnamed.
+            if (it.name().isEmpty()) continue;
+            page.headers.insert(it.name().toUtf8(), it.value().toString().toUtf8());
+        }
+    }
+    page.lazy = safeBool(jsPage, "lazy");
+}
+
+static QList<SPage> extractPageList(const QJSValue& jsResult)
+{
+    QList<SPage> pageList;
     if (!jsResult.isArray()) return pageList;
 
     int length = jsResult.property("length").toInt();
     for (int i = 0; i < length; ++i) {
         QJSValue jsPage = jsResult.property(i);
         if (jsPage.isObject()) {
-            pageList.append(safeStr(jsPage, "url"));
+            SPage page;
+            readPageObject(jsPage, page);
+            if (!page.url.isEmpty()) pageList.append(page);
         } else if (jsPage.isString()) {
-            pageList.append(jsPage.toString());
+            const QString url = jsPage.toString();
+            if (!url.isEmpty()) pageList.append(SPage(url));
         }
     }
     return pageList;
@@ -180,6 +203,9 @@ JavascriptSource::JavascriptSource(const QString& scriptPath, QJSEngine* /*engin
         m_lang = sourceObj.property("lang").toString();
         m_baseUrl = sourceObj.property("baseUrl").toString();
         m_supportsLatest = sourceObj.property("supportsLatest").toBool();
+        // toString() of an absent property is the literal "undefined"
+        const QJSValue hint = sourceObj.property("emptyListingHint");
+        m_emptyListingHint = hint.isString() ? hint.toString() : QString();
         m_pkgName = sourceObj.property("pkg").toString();
         if (m_pkgName.isEmpty()) {
             m_pkgName = QFileInfo(m_scriptPath).baseName();
@@ -197,6 +223,7 @@ long JavascriptSource::id() const { return m_id; }
 QString JavascriptSource::lang() const { return m_lang; }
 QString JavascriptSource::baseUrl() const { return m_baseUrl; }
 bool JavascriptSource::supportsLatest() const { return m_supportsLatest; }
+QString JavascriptSource::emptyListingHint() const { return m_emptyListingHint; }
 
 QJSValue JavascriptSource::callJsMethod(QJSEngine& engine, const QString& functionName, const QJSValueList& args, bool optional)
 {
@@ -347,15 +374,48 @@ QList<SChapter> JavascriptSource::getChapterList(const Manga& manga)
     return list;
 }
 
-QList<QString> JavascriptSource::getPageList(const Chapter& chapter)
+QList<SPage> JavascriptSource::getPageList(const Chapter& chapter)
 {
     QJSEngine engine;
     QJSValueList args;
     args << QJSValue(static_cast<double>(chapter.id())) << QJSValue(chapter.url());
 
     QJSValue jsResult = callJsMethod(engine, "getPageList", args);
-    QList<QString> list = extractPageList(jsResult);
+    QList<SPage> list = extractPageList(jsResult);
     jsResult = QJSValue();
     engine.collectGarbage();
     return list;
+}
+
+// resolvePageUrl(pageUrl, chapterUrl) -> "<image url>" | { url, headers? }.
+// A script that leaves it out gets its lazy page back unresolved, so the
+// attempt fails on the download with the handle in the log, not silently.
+SPage JavascriptSource::resolvePageUrl(const SPage& page, const Chapter& chapter)
+{
+    // Nothing to ask about a page that already is an image address
+    if (!page.lazy) return page;
+
+    QJSEngine engine;
+    QJSValueList args;
+    args << QJSValue(page.url) << QJSValue(chapter.url());
+
+    QJSValue jsResult = callJsMethodOptional(engine, "resolvePageUrl", args);
+    SPage resolved = page;
+    resolved.lazy = false;
+    if (jsResult.isError()) {
+        // callJsMethod logged the script's failure: nothing to download
+        resolved.url.clear();
+        resolved.headers.clear();
+    } else if (jsResult.isString()) {
+        const QString url = jsResult.toString();
+        if (!url.isEmpty()) {
+            resolved.url = url;
+            resolved.headers.clear();
+        }
+    } else if (jsResult.isObject()) {
+        readPageObject(jsResult, resolved);
+    }
+    jsResult = QJSValue();
+    engine.collectGarbage();
+    return resolved;
 }

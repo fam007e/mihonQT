@@ -359,7 +359,7 @@ QList<SChapter> LocalSource::getChapterList(const Manga& manga)
     return chapters;
 }
 
-QList<QString> LocalSource::getPageList(const Chapter& chapter)
+QList<SPage> LocalSource::getPageList(const Chapter& chapter)
 {
     // For LocalSource, the ReaderWidget handles page loading logic directly via directory listing or CBZ.
     // However, to satisfy the interface, we can return the list of file paths here if we wanted to move logic.
@@ -368,5 +368,5 @@ QList<QString> LocalSource::getPageList(const Chapter& chapter)
     // LocalSource chapters usually have file paths or cbz:// paths.
     // So this might not be called by the current ReaderWidget logic for LocalSource.
     // But returning empty list is fine for now, or we can implement the file listing here.
-    return QList<QString>();
+    return QList<SPage>();
 }
