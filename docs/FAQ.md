@@ -15,10 +15,22 @@ MihonQT is built with Qt 6 and is designed to run on Linux, Windows, and macOS.
 ### How do I install extensions?
 Go to **More > Extensions**. The default repository is already configured — it
 serves JavaScript sources from the
-[`repo-qt` branch of fam007e/extensions-source](https://github.com/fam007e/extensions-source/tree/repo-qt)
-(WeebCentral, Toonily, ManhuaUS, HiperDex, Webtoons.com, MangaDex), and more
-sources are added over time. You can also add another repository URL (any URL
-serving an `index.min.json`) and browse available extensions to install them.
+[`repo-qt` branch of fam007e/extensions-source](https://github.com/fam007e/extensions-source/tree/repo-qt):
+MangaDex, Webtoons.com and several dozen scanlation sites, with more added
+over time. The list is alphabetical; double-click a source to install it,
+or use **Install All**. You can also add another repository URL (any URL
+serving an `index.min.json`).
+
+### An extension was published but I do not see it
+Press **Refresh** (or `F5`) in **More > Extensions**: the lists of every
+repository you added are fetched again, and the header shows when they were
+last updated. On versions before 0.6.0-alpha the list was read only when
+the app started, so restart the app there.
+
+### Why does a source show nothing under Popular or Latest?
+A few sources have nothing to browse — Cubari, for example, reads whatever
+link you give it. Paste the link into the search box instead; such a source
+shows a line saying so in place of an empty list.
 
 ### Are extensions safe?
 Extensions in MihonQT run in a sandbox. To further protect users, we've implemented an **Extension Trust System**:
@@ -27,8 +39,8 @@ Extensions in MihonQT run in a sandbox. To further protect users, we've implemen
 - **Enforced HTTPS:** You can block all non-secure traffic from extensions in settings.
 
 Note: sources that load images or APIs from a different host than their site
-(e.g. **MangaDex**, **Webtoons.com**, **HiperDex**) must be marked **Trusted**
-before they can fetch anything.
+(e.g. **MangaDex**, **Webtoons.com**, **HiperDex**, **MANGA Plus**) must be
+marked **Trusted** before they can fetch anything.
 
 ### Why does the Filters chip not appear for every source?
 The **Filters** chip in Browse appears only when the installed extension
@@ -44,7 +56,8 @@ listing itself when no query is typed — and Apply re-runs it immediately.
 "update available"; installing replaces the file and the source hot-loads
 without a restart. **Install All** installs everything missing and
 **Update All** updates every outdated extension in one go — both report a
-single summary when finished.
+single summary when finished. **Refresh** (or `F5`) fetches the lists
+again first, so a new version shows up without restarting.
 
 ### What is the user interface inspired by?
 MihonQT features a modern, Material 3-inspired design that closely matches the Tachiyomi/Mihon Android app experience, providing a familiar and premium feel for mobile users.

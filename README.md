@@ -54,9 +54,14 @@ experience for Linux, Windows and macOS.
   selection), batch mark as read/unread, bookmarking, and one-click "Mark
   previous chapters as read". Dimmed read chapter appearance matching Mihon MD3.
 - **🌐 JavaScript Extensions:** Manga sources as plain JS files with
-  HTML5-correct parsing (Gumbo) and a full CSS selector engine, executed off
-  the UI thread. Repository browsing with install/update detection and
-  one-click **Install All / Update All**.
+  HTML5-correct parsing (Gumbo) and a CSS selector engine, executed off
+  the UI thread. One alphabetical list across every repository you add,
+  refreshed with `F5`, with install/update detection and one-click
+  **Install All / Update All**.
+- **🖼 Pages the Way a Site Serves Them:** Extensions can send per-page
+  request headers, short-lived page addresses resolved right before a page
+  is shown, and encrypted or shuffled images that the app decodes — as
+  MANGA Plus and VIZ need.
 - **📖 Dual-Page Reader:** Always manga-ordered spreads (current page on the
   right, next on the left) with cover offset and wide-page (splash) detection;
   toggled per chapter with `Shift+D` and remembered per chapter. RTL/LTR/
