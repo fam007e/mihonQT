@@ -27,6 +27,9 @@ set(CMAKE_AUTORCC ON)
 set(CMAKE_AUTOUIC ON)
 
 find_package(Qt6 COMPONENTS Core Gui Widgets Sql Concurrent Quick Qml Core5Compat WebEngineWidgets WebEngineCore REQUIRED) # Add Core5Compat and WebEngine
+# The tools behind translations/: lupdate collects the tr() strings into a .ts,
+# lrelease compiles it into the .qm that the app embeds.
+find_package(Qt6 REQUIRED COMPONENTS LinguistTools)
 
 # --- Gumbo HTML5 Parser & WebP ---
 find_package(PkgConfig REQUIRED)
@@ -108,6 +111,7 @@ add_executable(MihonQT
     src/util/UpdateChecker.cpp
     src/util/UpdateInstall.cpp # how this copy of the app is installed, and how it takes an update
     src/util/UpdateService.cpp # finds the newer release and downloads it, verified
+    src/util/Localization.cpp # which language the app speaks
     src/ui/UpdateDialog.cpp # says what the updater is doing, and asks before the app quits
     src/model/Category.cpp
     src/database/CategoryRepository.cpp
@@ -171,6 +175,39 @@ target_include_directories(MihonQT PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src/tracking
     ${CMAKE_CURRENT_SOURCE_DIR}/src/backup
 )
+
+# --- Translations ---
+# Every catalog under translations/ is compiled into a .qm and embedded under
+# :/i18n/, where Localization looks for it at run time.
+#
+#   mihonqt_<language>.ts  the app's own strings. lupdate fills these from the
+#                          tr() calls; build the target MihonQT_lupdate to
+#                          collect the strings of new or changed calls.
+#   qtbase_<language>.ts   Qt's standard strings, in the languages Qt itself
+#                          ships no catalog for. These are written by hand:
+#                          lupdate never touches them.
+file(GLOB appTranslationSources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/translations/mihonqt_*.ts")
+file(GLOB qtTranslationSources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/translations/qtbase_*.ts")
+qt_add_lrelease(
+    TS_FILES ${appTranslationSources} ${qtTranslationSources}
+    QM_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/translations"
+    QM_FILES_OUTPUT_VARIABLE translationCatalogs
+)
+qt_add_lupdate(
+    SOURCE_TARGETS MihonQT
+    TS_FILES ${appTranslationSources}
+    OPTIONS -no-obsolete -locations none -source-language en
+)
+set_source_files_properties(${translationCatalogs} PROPERTIES GENERATED TRUE)
+qt_add_resources(MihonQT "translationCatalogs"
+    PREFIX "/i18n"
+    BASE "${CMAKE_CURRENT_BINARY_DIR}/translations"
+    FILES ${translationCatalogs}
+)
+# The catalogs are compiled before anything of the app is.
+add_dependencies(MihonQT ${PROJECT_NAME}_lrelease)
+
+set(MIHONQT_TRANSLATION_DIR "${CMAKE_CURRENT_BINARY_DIR}/translations")
 
 # --- Unit Tests ---
 if(BUILD_TESTS)
@@ -241,6 +278,13 @@ if(BUILD_TESTS)
         src/util/UpdateInstall.cpp
         src/util/UpdateChecker.cpp
     )
+    # Reads the compiled catalogs straight from the build folder.
+    add_mihon_test(test_i18n tests/test_i18n.cpp src/util/Localization.cpp)
+    target_compile_definitions(test_i18n PRIVATE
+        MIHONQT_TRANSLATION_DIR="${MIHONQT_TRANSLATION_DIR}"
+        MIHONQT_TRANSLATION_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/translations"
+    )
+    add_dependencies(test_i18n ${PROJECT_NAME}_lrelease)
     add_mihon_test(test_brightness_overlay tests/test_brightness_overlay.cpp)
     add_mihon_test(test_native_popup_style tests/test_native_popup_style.cpp src/ui/ThemeManager.cpp src/config/PreferenceManager.cpp)
     add_mihon_test(test_source_filters tests/test_source_filters.cpp

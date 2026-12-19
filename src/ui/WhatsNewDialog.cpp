@@ -7,7 +7,7 @@
 WhatsNewDialog::WhatsNewDialog(QWidget *parent)
     : QDialog(parent)
 {
-    setWindowTitle("What's New");
+    setWindowTitle(tr("What's New"));
     setModal(true);
     resize(520, 520);
     setMinimumSize(420, 420);
@@ -30,7 +30,7 @@ void WhatsNewDialog::setupUi()
     QHBoxLayout *headerLayout = new QHBoxLayout();
     headerLayout->setSpacing(10);
 
-    m_titleLabel = new QLabel("What's New in MihonQT", this);
+    m_titleLabel = new QLabel(tr("What's New in MihonQT"), this);
     m_titleLabel->setObjectName("whatsNewTitle");
 
     m_versionBadge = new QLabel(QStringLiteral("v%1").arg(AppVersion::VERSION), this);
@@ -52,7 +52,7 @@ void WhatsNewDialog::setupUi()
     QHBoxLayout *bottomLayout = new QHBoxLayout();
     bottomLayout->addStretch();
 
-    m_closeButton = new QPushButton("Got it!", this);
+    m_closeButton = new QPushButton(tr("Got it!"), this);
     m_closeButton->setObjectName("whatsNewCloseBtn");
     m_closeButton->setCursor(Qt::PointingHandCursor);
     m_closeButton->setMinimumSize(120, 40);

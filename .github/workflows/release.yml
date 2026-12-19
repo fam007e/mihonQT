@@ -44,6 +44,9 @@ jobs:
           host: 'windows'
           target: 'desktop'
           arch: 'win64_msvc2019_64'
+          # lupdate and lrelease, which compile the catalogs under translations/,
+          # come with the base install. They are not a module: named here, the
+          # install stops with "qttools was not found".
           modules: 'qtwebengine qtwebchannel qt5compat qtpositioning'
           cache: true
 
@@ -149,7 +152,7 @@ jobs:
         if: matrix.os == 'ubuntu-latest'
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential cmake pkg-config qt6-base-dev qt6-webengine-dev qt6-declarative-dev qt6-5compat-dev libgumbo-dev libwebp-dev rpm zstd file wget dpkg-dev
+          sudo apt-get install -y build-essential cmake pkg-config qt6-base-dev qt6-webengine-dev qt6-declarative-dev qt6-5compat-dev qt6-tools-dev qt6-tools-dev-tools libgumbo-dev libwebp-dev rpm zstd file wget dpkg-dev
 
       - name: Ubuntu - Build
         if: matrix.os == 'ubuntu-latest'
