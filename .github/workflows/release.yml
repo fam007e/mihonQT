@@ -275,8 +275,10 @@ jobs:
             ln -s /Applications dmg_root/Applications
             hdiutil create -volname "MihonQT" -srcfolder dmg_root -ov -format UDZO MihonQT-macos-${{ github.ref_name }}.dmg
 
-            # Create zip archive of the .app
-            zip -r -y MihonQT-macos-${{ github.ref_name }}.zip "$APP_PATH"
+            # Zip archive of the .app, with the bundle at the root of the
+            # archive: that is what a download is expected to unpack to, and
+            # what the in-app updater looks for.
+            (cd "$(dirname "$APP_PATH")" && zip -r -y "$GITHUB_WORKSPACE/MihonQT-macos-${{ github.ref_name }}.zip" "$(basename "$APP_PATH")")
           else
             zip -j MihonQT-macos-${{ github.ref_name }}.zip build/MihonQT build/Release/MihonQT 2>/dev/null || true
           fi
