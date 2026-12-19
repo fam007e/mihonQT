@@ -4,9 +4,13 @@
 #include <QtGlobal>
 #include <QWebEngineProfile>
 #include <QRegularExpression>
+#include <QLocale>
+#include <QTranslator>
 #include "MainWindow.h"
 #include "database/DatabaseManager.h"
 #include "network/NetworkAccessManager.h"
+#include "config/PreferenceManager.h"
+#include "util/Localization.h"
 
 int main(int argc, char *argv[])
 {
@@ -21,6 +25,18 @@ int main(int argc, char *argv[])
 
     QApplication app(argc, argv);
     app.setApplicationName("MihonQT");
+
+    // Before the first widget exists: a string is translated when it is set,
+    // not when it is shown. Both translators must live as long as the app.
+    QTranslator widgetTranslator;
+    QTranslator appTranslator;
+    Localization::install(
+        Localization::resolveLanguage(
+            PreferenceManager::instance()
+                .value(Localization::kPreference, Localization::kSystem)
+                .toString(),
+            QLocale::system()),
+        &appTranslator, &widgetTranslator);
     qDebug() << "MihonQT starting. Build Date:" << __DATE__ << "Time:" << __TIME__;
 
     // Establish a unified browser identity early:

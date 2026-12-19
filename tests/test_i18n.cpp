@@ -1,0 +1,206 @@
+// Unit tests for Localization: which languages are on offer, and that the
+// catalogs really translate — the app's own strings, and Qt's standard ones.
+// They also hold the catalog to its standard: nothing half-translated, and
+// every placeholder kept.
+#include <QApplication>
+#include <QCoreApplication>
+#include <QDialogButtonBox>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QLocale>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QRegularExpression>
+#include <QSet>
+#include <QStringList>
+#include <QTranslator>
+#include <QXmlStreamReader>
+#include <QTest>
+
+#include "util/Localization.h"
+
+namespace {
+
+const QString kCatalogs = QStringLiteral(MIHONQT_TRANSLATION_DIR);
+const QString kSources = QStringLiteral(MIHONQT_TRANSLATION_SOURCE_DIR);
+
+// Installs Bengali in translators that live until the end of the test.
+struct Bengali
+{
+    QTranslator widgets;
+    QTranslator application;
+
+    Bengali() { Localization::install(QStringLiteral("bn"), &application, &widgets, kCatalogs); }
+};
+
+// The %1, %2 … of a string, as a set: their order may differ between languages.
+QSet<QString> placeholders(const QString &text)
+{
+    QSet<QString> found;
+    for (const QRegularExpressionMatch &match : QRegularExpression(QStringLiteral("%[0-9]+")).globalMatch(text))
+        found.insert(match.captured());
+    return found;
+}
+
+struct Problem
+{
+    QString catalog;
+    QString source;
+    QString reason;
+};
+
+// Reads every catalog under `folder` and returns what is wrong with it:
+// a message left unfinished, or translated with different placeholders.
+QList<Problem> catalogProblems(const QString &folder)
+{
+    QList<Problem> problems;
+    for (const QFileInfo &entry : QDir(folder).entryInfoList({QStringLiteral("*.ts")}, QDir::Files)) {
+        QFile file(entry.absoluteFilePath());
+        if (!file.open(QIODevice::ReadOnly)) {
+            problems.append({entry.fileName(), QString(), QStringLiteral("cannot be read")});
+            continue;
+        }
+
+        QXmlStreamReader xml(&file);
+        QString source;
+        QString translation;
+        QString comment;
+        bool unfinished = false;
+        auto check = [&]() {
+            if (source.isEmpty())
+                return;
+            if (unfinished || translation.isEmpty())
+                problems.append({entry.fileName(), source, QStringLiteral("not translated")});
+            else if (comment.isEmpty() && placeholders(source) != placeholders(translation))
+                problems.append({entry.fileName(), source, QStringLiteral("placeholders differ")});
+            source.clear();
+            translation.clear();
+            comment.clear();
+            unfinished = false;
+        };
+
+        while (!xml.atEnd()) {
+            const QXmlStreamReader::TokenType token = xml.readNext();
+            if (token == QXmlStreamReader::StartElement) {
+                const QStringView name = xml.name();
+                if (name == QStringLiteral("translation")) {
+                    unfinished = xml.attributes().value(QStringLiteral("type")) == QStringLiteral("unfinished");
+                    translation = xml.readElementText(QXmlStreamReader::IncludeChildElements);
+                } else if (name == QStringLiteral("source")) {
+                    source = xml.readElementText(QXmlStreamReader::IncludeChildElements);
+                } else if (name == QStringLiteral("comment")) {
+                    comment = xml.readElementText(QXmlStreamReader::IncludeChildElements);
+                }
+            } else if (token == QXmlStreamReader::EndElement && xml.name() == QStringLiteral("message")) {
+                check();
+            }
+        }
+        if (xml.hasError())
+            problems.append({entry.fileName(), QString(), xml.errorString()});
+    }
+    return problems;
+}
+
+QString describe(const QList<Problem> &problems)
+{
+    QStringList lines;
+    for (const Problem &problem : problems)
+        lines << QStringLiteral("%1: %2 (%3)").arg(problem.catalog, problem.source, problem.reason);
+    return lines.join('\n');
+}
+
+} // namespace
+
+class TestI18n : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void initTestCase()
+    {
+        QVERIFY2(QDir(kCatalogs).exists(), qPrintable(QStringLiteral("no compiled catalogs in ") + kCatalogs));
+    }
+
+    void offersTheShippedLanguages()
+    {
+        QCOMPARE(Localization::shippedLanguages(kCatalogs), QStringList{"bn"});
+        // The resource folder of an app without catalogs.
+        QVERIFY(Localization::shippedLanguages(":/nowhere").isEmpty());
+    }
+
+    void takesTheDesktopsLanguageWhenItIsShipped()
+    {
+        using Localization::resolveLanguage;
+        // The desktop may name a country; the catalog is filed under the language.
+        QCOMPARE(resolveLanguage(Localization::kSystem, QLocale(QStringLiteral("bn_BD")), kCatalogs),
+                 QStringLiteral("bn"));
+        // A language nothing is translated into falls back to English.
+        QVERIFY(resolveLanguage(Localization::kSystem, QLocale(QStringLiteral("de_DE")), kCatalogs).isEmpty());
+        // A language asked for by name has to be shipped.
+        QCOMPARE(resolveLanguage(QStringLiteral("bn"), QLocale::c(), kCatalogs), QStringLiteral("bn"));
+        QVERIFY(resolveLanguage(QStringLiteral("xx"), QLocale::c(), kCatalogs).isEmpty());
+    }
+
+    void withoutATranslatorEverythingIsEnglish()
+    {
+        QCOMPARE(QCoreApplication::translate("WhatsNewDialog", "What's New"), QStringLiteral("What's New"));
+    }
+
+    void translatesTheAppsOwnStrings()
+    {
+        Bengali bengali;
+
+        QCOMPARE(QCoreApplication::translate("WhatsNewDialog", "What's New"), QStringLiteral("নতুন কী"));
+        QCOMPARE(QCoreApplication::translate("WhatsNewDialog", "What's New in MihonQT"),
+                 QStringLiteral("MihonQT-তে নতুন কী"));
+        // Placeholders are filled where the translation puts them.
+        QCOMPARE(QCoreApplication::translate("UpdateDialog", "You are running the latest version (%1).")
+                     .arg(QStringLiteral("v0.7.0")),
+                 QStringLiteral("আপনি সর্বশেষ সংস্করণ (v0.7.0) ব্যবহার করছেন।"));
+        // A string that is not in the catalog is shown as it is written.
+        QCOMPARE(QCoreApplication::translate("WhatsNewDialog", "Not in the catalog"),
+                 QStringLiteral("Not in the catalog"));
+    }
+
+    void translatesTheStandardButtons()
+    {
+        Bengali bengali;
+
+        // Standard buttons take their text when they are made, so they are
+        // made after the translators are installed.
+        QDialogButtonBox box(QDialogButtonBox::Ok | QDialogButtonBox::Cancel | QDialogButtonBox::Yes | QDialogButtonBox::No);
+        QCOMPARE(box.button(QDialogButtonBox::Ok)->text(), QStringLiteral("ঠিক আছে"));
+        QCOMPARE(box.button(QDialogButtonBox::Cancel)->text(), QStringLiteral("বাতিল"));
+        QCOMPARE(box.button(QDialogButtonBox::Yes)->text(), QStringLiteral("হ্যাঁ(&Y)"));
+        QCOMPARE(box.button(QDialogButtonBox::No)->text(), QStringLiteral("না(&N)"));
+
+        QMessageBox question;
+        question.setStandardButtons(QMessageBox::Yes | QMessageBox::No);
+        QCOMPARE(question.button(QMessageBox::Yes)->text(), QStringLiteral("হ্যাঁ(&Y)"));
+
+        // A string Qt would look up when a file dialog is opened.
+        QCOMPARE(QCoreApplication::translate("QFileDialog", "Save As"), QStringLiteral("নাম দিয়ে সংরক্ষণ"));
+        QCOMPARE(QCoreApplication::translate("QPlatformTheme", "&Yes"), QStringLiteral("হ্যাঁ(&Y)"));
+    }
+
+    void noLanguageLeavesEverythingAsItIs()
+    {
+        QTranslator widgets;
+        QTranslator application;
+        Localization::install(QString(), &application, &widgets, kCatalogs);
+        QCOMPARE(QCoreApplication::translate("WhatsNewDialog", "What's New"), QStringLiteral("What's New"));
+    }
+
+    // The gate for whoever adds a string: a catalog may not ship half done,
+    // and a translation has to keep every placeholder the source has.
+    void everyCatalogIsCompleteAndKeepsItsPlaceholders()
+    {
+        const QList<Problem> problems = catalogProblems(kSources);
+        QVERIFY2(problems.isEmpty(), qPrintable(describe(problems)));
+    }
+};
+
+QTEST_MAIN(TestI18n)
+
+#include "test_i18n.moc"
