@@ -1,80 +1,25 @@
 // Unit tests for UpdateService: how the updater reads a release and proves a
 // download intact. A miniature release server on 127.0.0.1 plays GitHub, so
 // nothing here needs the network.
-#include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QHash>
-#include <QJsonArray>
-#include <QJsonDocument>
-#include <QJsonObject>
 #include <QNetworkProxy>
 #include <QNetworkProxyFactory>
-#include <QSet>
 #include <QSignalSpy>
-#include <QTcpServer>
-#include <QTcpSocket>
 #include <QTemporaryDir>
 #include <QTest>
 
 #include "AppVersion.h"
+#include "ReleaseServer.h"
 #include "util/UpdateService.h"
 
 using Stage = UpdateService::Stage;
 using InstallMethod = UpdateInstall::InstallMethod;
+using namespace ReleaseFixtures;
 
 namespace {
-
-// Serves files by path over HTTP on 127.0.0.1, answers 404 for anything else,
-// and remembers every path it was asked for.
-class ReleaseServer
-{
-public:
-    QHash<QByteArray, QByteArray> files;
-    QList<QByteArray> requested;
-    // Paths whose reply is cut short, to play a connection that drops.
-    QSet<QByteArray> truncated;
-
-    ReleaseServer()
-    {
-        m_server.listen(QHostAddress::LocalHost, 0);
-        QObject::connect(&m_server, &QTcpServer::newConnection, [this]() {
-            QTcpSocket *socket = m_server.nextPendingConnection();
-            QObject::connect(socket, &QTcpSocket::readyRead, socket, [this, socket]() {
-                const QByteArray request = socket->property("request").toByteArray() + socket->readAll();
-                if (!request.contains("\r\n\r\n")) {
-                    socket->setProperty("request", request); // the headers are not all in yet
-                    return;
-                }
-                // The request line reads "GET /path HTTP/1.1".
-                const QByteArray line = request.left(request.indexOf("\r\n"));
-                const QByteArray path = line.split(' ').value(1);
-                requested.append(path);
-
-                const QByteArray body = files.value(path);
-                QByteArray reply = "HTTP/1.1 ";
-                reply += files.contains(path) ? "200 OK" : "404 Not Found";
-                reply += "\r\nContent-Length: " + QByteArray::number(body.size());
-                reply += "\r\nConnection: close\r\n\r\n";
-                reply += body;
-                if (truncated.contains(path) && body.size() > 16)
-                    reply.chop(body.size() - 16); // promises the whole file, delivers 16 bytes
-                socket->write(reply);
-                socket->disconnectFromHost();
-            });
-            QObject::connect(socket, &QTcpSocket::disconnected, socket, &QObject::deleteLater);
-        });
-    }
-
-    QString baseUrl() const
-    {
-        return "http://127.0.0.1:" + QByteArray::number(m_server.serverPort());
-    }
-
-private:
-    QTcpServer m_server;
-};
 
 QByteArray readFile(const QString &path)
 {
@@ -82,56 +27,11 @@ QByteArray readFile(const QString &path)
     return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
 }
 
-// A SHA256SUMS line, the way scripts/sign_release.sh writes one.
-QByteArray checksumLine(const QString &name, const QByteArray &content)
-{
-    return QCryptographicHash::hash(content, QCryptographicHash::Sha256).toHex()
-           + "  " + name.toLatin1() + "\n";
-}
-
-// The GitHub API's description of a release with one asset.
-QByteArray releaseJson(const QString &tag, const QString &assetName, int assetSize)
-{
-    QJsonObject asset;
-    asset.insert("name", assetName);
-    asset.insert("size", assetSize);
-    QJsonObject release;
-    release.insert("tag_name", tag);
-    release.insert("html_url", "https://example.test/releases/" + tag);
-    release.insert("assets", QJsonArray{asset});
-    return QJsonDocument(release).toJson();
-}
-
-// Bytes that never repeat, so a hash cannot match by accident.
-QByteArray payload(int size)
-{
-    QByteArray bytes(size, '\0');
-    for (int i = 0; i < size; ++i)
-        bytes[i] = char((i * 131 + 17) & 0xff);
-    return bytes;
-}
-
 } // namespace
 
 class TestUpdateService : public QObject
 {
     Q_OBJECT
-
-    // Serves one release with one asset and its checksum file, the way a
-    // signed release looks, and points the updater at it. Returns the path the
-    // asset is served under.
-    static QString serveRelease(ReleaseServer &server, const QString &tag, InstallMethod method,
-                                const QByteArray &content)
-    {
-        const QString asset = UpdateInstall::assetNameFor(method, tag);
-        const QString base = "/download/" + tag + "/";
-        server.files.insert((base + asset).toLatin1(), content);
-        server.files.insert((base + "SHA256SUMS").toLatin1(), checksumLine(asset, content));
-        server.files.insert("/api/releases/latest", releaseJson(tag, asset, content.size()));
-        UpdateService::setEndpoints(server.baseUrl() + "/api/releases/latest",
-                                    server.baseUrl() + "/download");
-        return base + asset;
-    }
 
     // Makes `service` act as an AppImage install that keeps downloads in `cache`.
     static void asAppImage(UpdateService &service, const QString &cache)
@@ -388,6 +288,49 @@ private slots:
         QTRY_COMPARE(repeated.stage(), Stage::Ready);
         QCOMPARE(server.requested.count(assetPath.toLatin1()), 1);
         QCOMPARE(readFile(filePath), content);
+    }
+
+    void aFinishedDownloadOutlivesTheServiceThatMadeIt()
+    {
+        ReleaseServer server;
+        serveRelease(server, "v99.0.0", InstallMethod::AppImage, payload(32));
+
+        QTemporaryDir cache;
+        QString downloaded;
+        {
+            UpdateService service;
+            asAppImage(service, cache.path());
+            service.check();
+            QTRY_COMPARE(service.stage(), Stage::Available);
+            service.download();
+            QTRY_COMPARE(service.stage(), Stage::Ready);
+            downloaded = service.downloadedFilePath();
+        }
+        // The next check verifies it instead of fetching it again.
+        QVERIFY(QFile::exists(downloaded));
+    }
+
+    void removesADownloadThatIsAbandoned()
+    {
+        ReleaseServer server;
+        const QString assetPath = serveRelease(server, "v99.0.0", InstallMethod::AppImage, payload(32));
+        server.stalled.insert(assetPath.toLatin1()); // the asset never starts arriving
+
+        QTemporaryDir cache;
+        QString downloading;
+        {
+            UpdateService service;
+            asAppImage(service, cache.path());
+            service.check();
+            QTRY_COMPARE(service.stage(), Stage::Available);
+            service.download();
+            QTRY_VERIFY(QFile::exists(service.downloadedFilePath())); // opened for the bytes to come
+            downloading = service.downloadedFilePath();
+        }
+
+        // Closing the dialog that drove the download ends it, and the empty
+        // file it had opened is not left behind as if it were the new version.
+        QVERIFY(!QFile::exists(downloading));
     }
 
     void downloadsNothingForAManualInstall()

@@ -61,6 +61,9 @@ public:
     Q_ENUM(Stage)
 
     explicit UpdateService(QObject *parent = nullptr);
+    // A download that has not finished is removed: half a file is not the
+    // new version.
+    ~UpdateService() override;
 
     // Where releases are read from and downloaded from. Tests point both at
     // a local server.
@@ -75,6 +78,7 @@ public:
 
     // The kind of install to act as; defaults to what installMethod() finds.
     void setInstallMethod(UpdateInstall::InstallMethod method);
+    UpdateInstall::InstallMethod installMethod() const { return m_method; }
     // Where downloads are kept until they are installed.
     void setCacheDirectory(const QString &path);
 

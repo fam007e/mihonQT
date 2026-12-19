@@ -51,6 +51,14 @@ UpdateService::UpdateService(QObject *parent)
 {
 }
 
+UpdateService::~UpdateService()
+{
+    // Closing the dialog that drives a download ends it, and what had arrived
+    // is not the new version.
+    if (m_stage == Stage::Downloading)
+        m_file.remove();
+}
+
 void UpdateService::setEndpoints(const QString &releasesApi, const QString &downloadBase)
 {
     endpoints().releasesApi = releasesApi;
