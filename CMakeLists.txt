@@ -107,6 +107,7 @@ add_executable(MihonQT
     src/backup/AndroidBackup.cpp
     src/util/UpdateChecker.cpp
     src/util/UpdateInstall.cpp # how this copy of the app is installed, and how it takes an update
+    src/util/UpdateService.cpp # finds the newer release and downloads it, verified
     src/model/Category.cpp
     src/database/CategoryRepository.cpp
     src/database/HistoryRepository.cpp
@@ -222,6 +223,12 @@ if(BUILD_TESTS)
     add_mihon_test(test_context_menu_safety tests/test_context_menu_safety.cpp)
     add_mihon_test(test_update_checker tests/test_update_checker.cpp src/util/UpdateChecker.cpp src/config/PreferenceManager.cpp)
     add_mihon_test(test_update_install tests/test_update_install.cpp src/util/UpdateInstall.cpp)
+    add_mihon_test(test_update_service tests/test_update_service.cpp
+        src/util/UpdateService.cpp
+        src/util/UpdateInstall.cpp
+        src/util/UpdateChecker.cpp
+        src/config/PreferenceManager.cpp
+    )
     add_mihon_test(test_brightness_overlay tests/test_brightness_overlay.cpp)
     add_mihon_test(test_native_popup_style tests/test_native_popup_style.cpp src/ui/ThemeManager.cpp src/config/PreferenceManager.cpp)
     add_mihon_test(test_source_filters tests/test_source_filters.cpp
