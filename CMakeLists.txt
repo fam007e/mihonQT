@@ -140,6 +140,10 @@ if(APPLE)
         MACOSX_BUNDLE TRUE
         MACOSX_BUNDLE_BUNDLE_NAME "MihonQT"
         MACOSX_BUNDLE_GUI_IDENTIFIER "com.mihonqt.app"
+        # What Finder's "Get Info" shows. Without these the bundle declares
+        # no version at all.
+        MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
+        MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
     )
 endif()
 
