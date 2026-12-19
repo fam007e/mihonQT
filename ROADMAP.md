@@ -1,6 +1,6 @@
 # Roadmap: Porting Mihon to Qt for Desktop (macOS, Linux, Windows)
 
-This document outlines the progress of porting Mihon to a cross-platform desktop application using Qt 6. Last updated: 2026-12-12, for the v0.6.0-alpha cycle.
+This document outlines the progress of porting Mihon to a cross-platform desktop application using Qt 6. Last updated: 2026-12-19, for the v0.6.0-alpha cycle.
 
 ## 🏁 Current Status: Alpha
 All core logic and the main UI are implemented and functional. Prebuilt binaries for Linux, Windows and macOS are published on GitHub Releases.
@@ -55,5 +55,6 @@ All core logic and the main UI are implemented and functional. Prebuilt binaries
 - [x] Tracking Services (AniList, MyAnimeList, MangaUpdates — OAuth2/PKCE auth, progress auto-sync, rating/score updates, and local pre-fill)
 - [ ] Full Internationalization (i18n) — deferred until the feature set stabilizes: wrapping every UI string now churns the whole widget layer for an English-only alpha
 - [ ] Auto-Updater for Desktop — shipped the first stage: daily silent check + manual "Check for updates" (More) against GitHub Releases with a deep link; remaining: in-app binary self-update per platform
-- [ ] Code signing of the release binaries — the builds are unsigned, so Windows SmartScreen and macOS Gatekeeper warn on first launch
+- [x] Signed downloads — every release carries a `SHA256SUMS` manifest with a detached OpenPGP signature (`scripts/sign_release.sh`; key `308DFB7C…BB77`, the one behind the Verified badge on commits), so anyone can confirm a file is what was published
+- [ ] OS-trusted code signing (Windows Authenticode, Apple Developer ID with notarization) — what removes the SmartScreen and Gatekeeper first-launch warning; it needs a certificate from a CA those systems recognise, which costs money or an open-source signing grant, so it waits
 - [x] Reader color filters (Grayscale / Invert / Warm) and brightness presets (Day / Dim / Night / Sepia) in the reader settings overlay

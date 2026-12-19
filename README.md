@@ -108,6 +108,15 @@ Per-platform dependency lists and packaging notes live in the
 Prebuilt binaries for Linux, Windows and macOS are published on the
 [Releases](https://github.com/fam007e/mihonQT/releases) page.
 
+Every release also carries a `SHA256SUMS` manifest with a detached OpenPGP
+signature, `SHA256SUMS.asc`, made with the maintainer's key
+(`308DFB7C06580B2D3762E298CE252206F6BFBB77` — the key behind the "Verified"
+badge on the commits, which GitHub publishes at
+[github.com/fam007e.gpg](https://github.com/fam007e.gpg)). It proves a file
+is exactly what was published. It is not a Windows or macOS code-signing
+certificate, so SmartScreen and Gatekeeper still prompt on first launch;
+the [FAQ](https://fam007e.github.io/mihonQT/FAQ.html) has the commands.
+
 ## 📖 Documentation
 
 | Page | Contents |

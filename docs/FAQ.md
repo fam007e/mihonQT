@@ -10,6 +10,46 @@ MihonQT is an **independent community project** — it is not affiliated with, e
 ### Which platforms are supported?
 MihonQT is built with Qt 6 and is designed to run on Linux, Windows, and macOS.
 
+### How do I verify a download?
+Every release on the [Releases](https://github.com/fam007e/mihonQT/releases)
+page carries a `SHA256SUMS` file and a detached signature of it,
+`SHA256SUMS.asc`. The signature is made with the maintainer's key
+`308DFB7C06580B2D3762E298CE252206F6BFBB77` — the key behind the "Verified"
+badge on the project's commits, which GitHub publishes at
+[github.com/fam007e.gpg](https://github.com/fam007e.gpg).
+
+On Linux or macOS with GnuPG installed:
+
+```bash
+# once: import the key and compare the fingerprint with the one above
+curl -sL https://github.com/fam007e.gpg | gpg --import
+gpg --fingerprint 308DFB7C06580B2D3762E298CE252206F6BFBB77
+
+# then, in the folder with the downloaded files
+gpg --verify SHA256SUMS.asc SHA256SUMS
+sha256sum --ignore-missing --check SHA256SUMS
+```
+
+On macOS, `shasum -a 256 <file>` prints the hash of a single file to
+compare with its line in `SHA256SUMS`. On Windows, PowerShell does the
+same without extra tools:
+
+```powershell
+Get-FileHash .\MihonQT-Setup-v0.6.0-alpha.exe -Algorithm SHA256
+```
+
+Checking the signature on Windows needs GnuPG ([Gpg4win](https://www.gpg4win.org/)),
+with the same two commands as above.
+
+A `Good signature` line is what matters. The warning that the key is "not
+certified with a trusted signature" only means nobody in your keyring has
+vouched for it yet — that is why comparing the fingerprint above is the
+step that establishes trust.
+
+The signature proves the files are the ones the maintainer published. It
+is not a Windows Authenticode or Apple Developer ID certificate, so
+SmartScreen and Gatekeeper still show their first-launch prompt.
+
 ## Extensions
 
 ### How do I install extensions?
