@@ -17,8 +17,10 @@ public:
     // silent=false: also confirm "up to date" and surface network errors.
     static void checkForUpdates(QWidget *parent, bool silent);
 
-    // True when `release` (a tag like "v0.5.0-beta") has larger
-    // major.minor.patch numbers than `current` (AppVersion::VERSION).
+    // True when `release` (a tag like "v0.5.0-beta") is newer than `current`
+    // (AppVersion::VERSION): by major.minor.patch first and then by semver
+    // prerelease order, where a release outranks any prerelease of the same
+    // numbers. A release build is never moved onto a prerelease.
     static bool isNewerVersion(const QString& current, const QString& release);
 
 private:
