@@ -310,11 +310,18 @@ void TestUpdateInstall::replacesTheRunningBundleOnceItHasExited()
     QVERIFY2(UpdateInstall::installAt(InstallMethod::AppBundle, bundle, zip, app.pid(), &error),
              qPrintable(error));
 
-    // The new bundle is in place at once. The old one waits beside it, under a
-    // hidden name, until the app has exited.
+    // The new bundle is in place at once, and whole: only the bundle was in
+    // the zip, so nothing of the old one is left inside it. The old one waits
+    // beside it, under a hidden name, until the app has exited — and so does
+    // the folder the new one was unpacked into, empty now.
     QCOMPARE(readFile(versionFile), QByteArray("new version\n"));
     QVERIFY(!QFileInfo::exists(bundle + "/Contents/MacOS/MihonQT"));
-    QCOMPARE(entries(apps), (QStringList{"MihonQT.app", ".mihonqt-old-" + QString::number(app.pid())}));
+    const QString pid = QString::number(app.pid());
+    QStringList expected{".mihonqt-old-" + pid, ".mihonqt-update-" + pid, "MihonQT.app"};
+    expected.sort();
+    QStringList waiting = entries(apps);
+    waiting.sort();
+    QCOMPARE(waiting, expected);
 
     app.exit();
 

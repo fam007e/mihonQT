@@ -150,10 +150,12 @@ QString stageBundle(const QString &file, const QString &bundle, qint64 pid, QStr
         QDir(folder).removeRecursively();
         return QString();
     }
-    // The new bundle takes the running one's name, whatever the zip calls it,
-    // so shortcuts and file associations keep pointing at it.
-    const QString staged = folder + "/" + running.fileName();
-    if (QFileInfo(found).fileName() != running.fileName() && !QDir().rename(found, staged)) {
+    // The new bundle moves to the top of the staging folder under the running
+    // one's name — wherever the zip kept it, whatever it calls it — so what is
+    // put in place is one known path, and shortcuts and file associations keep
+    // pointing at it.
+    const QString staged = QDir(folder).filePath(running.fileName());
+    if (QDir::cleanPath(found) != QDir::cleanPath(staged) && !QDir().rename(found, staged)) {
         *error = QStringLiteral("The downloaded app bundle could not be moved into place.");
         QDir(folder).removeRecursively();
         return QString();
