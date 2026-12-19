@@ -410,6 +410,19 @@ private slots:
         QCOMPARE(server.requested.size(), 1);
         QCOMPARE(server.requested.first(), QByteArray("/api/releases/latest"));
     }
+
+    void installsNothingBeforeADownloadIsReady()
+    {
+        UpdateService service;
+        QSignalSpy quit(&service, &UpdateService::quitRequested);
+        QSignalSpy failed(&service, &UpdateService::failed);
+
+        service.install();
+
+        QCOMPARE(service.stage(), Stage::Idle);
+        QCOMPARE(quit.size(), 0);
+        QCOMPARE(failed.size(), 0);
+    }
 };
 
 QTEST_GUILESS_MAIN(TestUpdateService)

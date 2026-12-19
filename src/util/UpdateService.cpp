@@ -3,6 +3,7 @@
 #include "UpdateChecker.h"
 #include "../AppVersion.h"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
 #include <QJsonArray>
@@ -120,7 +121,7 @@ void UpdateService::download()
         return;
     const QString assetName = UpdateInstall::assetNameFor(m_method, m_release.tag);
     if (m_release.tag.isEmpty() || assetName.isEmpty())
-        return fail(tr("This copy of MihonQT is updated from the releases page."));
+        return fail(UpdateInstall::manualUpdateMessage());
 
     setStage(Stage::Downloading);
     emit downloadProgress(0, 0);
@@ -149,6 +150,19 @@ void UpdateService::download()
         }
         startAssetDownload();
     });
+}
+
+void UpdateService::install()
+{
+    if (m_stage != Stage::Ready)
+        return;
+    // Once this succeeds the app has to exit: the helper that removes the old
+    // version and starts the new one is waiting for it.
+    QString error;
+    if (!UpdateInstall::install(m_method, m_file.fileName(), QCoreApplication::applicationPid(), &error))
+        return fail(error);
+    setStage(Stage::Installing);
+    emit quitRequested();
 }
 
 void UpdateService::startAssetDownload()

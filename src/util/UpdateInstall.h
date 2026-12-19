@@ -43,6 +43,24 @@ QString assetNameFor(InstallMethod method, const QString &tag);
 // What the installer is told when it is started by the updater.
 QStringList installerArguments();
 
+// What to tell the user whose copy of the app has no file to install: a
+// package manager owns it, or it is a portable folder.
+QString manualUpdateMessage();
+
+// Applies `file`, the verified download for `method`, to this installation and
+// arranges for the new version to be started. Nothing this process runs from
+// is modified or removed while it runs: the new files are put in place first,
+// and what must wait for the app's exit — removing the old files, starting the
+// new version — is handed to a detached helper that waits for process `pid`.
+// The caller quits the application as soon as this returns true, because the
+// helper is already waiting. On false nothing has changed and `error` says why.
+bool install(InstallMethod method, const QString &file, qint64 pid, QString *error);
+
+// install() for an installation whose file, or app bundle, is at `target`.
+// install() finds that path from the running process; a test passes it itself.
+bool installAt(InstallMethod method, const QString &target, const QString &file, qint64 pid,
+               QString *error);
+
 } // namespace UpdateInstall
 
 #endif // UPDATEINSTALL_H

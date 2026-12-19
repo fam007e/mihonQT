@@ -41,6 +41,9 @@ struct ReleaseInfo
 //   check()      asks GitHub which release is the latest
 //   download()   fetches SHA256SUMS, then the one asset this install needs,
 //                hashing it while it arrives; a mismatch discards the file
+//   install()    puts the verified file in place and emits quitRequested();
+//                the old files go and the new version starts once the app has
+//                exited, so the caller quits right away
 class UpdateService : public QObject
 {
     Q_OBJECT
@@ -52,6 +55,7 @@ public:
         Available,    // a newer release exists; nothing has been downloaded
         Downloading,  // the asset is on its way
         Ready,        // downloaded and verified
+        Installing,   // put in place; only the app's exit is still waited for
         Failed        // the last step failed; errorText() says why
     };
     Q_ENUM(Stage)
@@ -76,6 +80,8 @@ public:
 
     void check();
     void download();
+    // Only from Ready. Hands the verified file to UpdateInstall.
+    void install();
 
     Stage stage() const { return m_stage; }
     QString errorText() const { return m_error; }
@@ -90,6 +96,9 @@ signals:
     // Bytes received so far, and the size the release announced (0 until known).
     void downloadProgress(qint64 received, qint64 total);
     void downloadFinished();
+    // The new version is in place and the application should quit now: the
+    // rest of the update is waiting for exactly that.
+    void quitRequested();
     void failed(const QString &message);
 
 private:
