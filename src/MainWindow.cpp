@@ -44,7 +44,7 @@
 #include <QListWidget>
 #include "ui/UiUtils.h"
 #include "config/PreferenceManager.h"
-#include "util/UpdateChecker.h"
+#include "ui/UpdateDialog.h"
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -176,6 +176,9 @@ MainWindow::MainWindow(QWidget *parent)
         }
         m_contentStack->setCurrentWidget(m_settingsView);
     });
+    connect(m_moreView, &MoreView::checkUpdatesRequested, this, [this]() {
+        UpdateDialog::checkForUpdates(this, /*silent=*/false);
+    });
     connect(m_moreView, &MoreView::extensionsRequested, this, &MainWindow::onExtensionsRequested);
     connect(m_moreView, &MoreView::downloadsRequested, this, &MainWindow::onDownloadQueueRequested);
     connect(m_moreView, &MoreView::categoriesRequested, this, &MainWindow::onCategoriesRequested);
@@ -268,14 +271,14 @@ MainWindow::MainWindow(QWidget *parent)
     // First-run onboarding or update changelog check
     QTimer::singleShot(50, this, &MainWindow::checkFirstRunOrUpdate);
 
-    // Daily silent update check (auto-updater lite): reports only when a
-    // newer GitHub release exists; manual check lives in More.
+    // Daily update check at startup, quiet unless a newer release exists. The
+    // check on request lives in More.
     QTimer::singleShot(5000, this, [this]() {
         const qint64 lastCheck = PreferenceManager::instance()
                                      .value("updater/last_check_ms", 0).toLongLong();
         if (QDateTime::currentMSecsSinceEpoch() - lastCheck < 24 * 60 * 60 * 1000)
             return;
-        UpdateChecker::checkForUpdates(this, /*silent=*/true);
+        UpdateDialog::checkForUpdates(this, /*silent=*/true);
     });
 }
 
