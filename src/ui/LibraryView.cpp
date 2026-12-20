@@ -62,7 +62,7 @@ void LibraryView::setupUi()
     QHBoxLayout *headerLayout = new QHBoxLayout(headerWidget);
     headerLayout->setContentsMargins(20, 0, 20, 0);
 
-    QLabel *titleLabel = new QLabel("Library", headerWidget);
+    QLabel *titleLabel = new QLabel(tr("Library"), headerWidget);
     titleLabel->setObjectName("libraryTitle");
     headerLayout->addWidget(titleLabel);
     headerLayout->addStretch();
@@ -79,9 +79,9 @@ void LibraryView::setupUi()
         return btn;
     };
 
-    m_searchBtn = createHeaderBtn("search", "Search library");
-    m_filterBtn = createHeaderBtn("filter", "Filter");
-    m_moreBtn = createHeaderBtn("more", "More");
+    m_searchBtn = createHeaderBtn("search", tr("Search library"));
+    m_filterBtn = createHeaderBtn("filter", tr("Filter"));
+    m_moreBtn = createHeaderBtn("more", tr("More"));
 
     headerLayout->addWidget(m_searchBtn);
     headerLayout->addWidget(m_filterBtn);
@@ -91,7 +91,7 @@ void LibraryView::setupUi()
 
     // --- Search bar (hidden until the search icon toggles it) ---
     m_searchEdit = new QLineEdit(this);
-    m_searchEdit->setPlaceholderText("Search library...");
+    m_searchEdit->setPlaceholderText(tr("Search library..."));
     m_searchEdit->setClearButtonEnabled(true);
     m_searchEdit->setFixedHeight(42);
     m_searchEdit->hide();
@@ -106,10 +106,10 @@ void LibraryView::setupUi()
 
     // --- Filter menu ---
     QMenu *filterMenu = new QMenu(this);
-    QAction *dlAct = filterMenu->addAction("Downloaded only");
+    QAction *dlAct = filterMenu->addAction(tr("Downloaded only"));
     dlAct->setCheckable(true);
     dlAct->setChecked(PreferenceManager::instance().value("downloadedOnly", false).toBool());
-    QAction *unreadAct = filterMenu->addAction("Unread");
+    QAction *unreadAct = filterMenu->addAction(tr("Unread"));
     unreadAct->setCheckable(true);
     connect(filterMenu, &QMenu::aboutToShow, this, [this, filterMenu]() {
         filterMenu->actions().first()->setChecked(
@@ -162,7 +162,7 @@ void LibraryView::setupUi()
     m_scrollArea->setWidget(m_contentWidget);
     mainLayout->addWidget(m_scrollArea);
 
-    m_emptyLabel = new QLabel("Your library is empty", m_contentWidget);
+    m_emptyLabel = new QLabel(tr("Your library is empty"), m_contentWidget);
     m_emptyLabel->setAlignment(Qt::AlignCenter);
 
     restyle();

@@ -107,11 +107,9 @@ QPushButton* trustButtonOf(QListWidget* list, int row)
 
 QString headerText(QWidget* view)
 {
-    const QList<QLabel*> labels = view->findChildren<QLabel*>();
-    for (QLabel* label : labels) {
-        if (label->text().startsWith("Available Extensions")) return label->text();
-    }
-    return QString();
+    // Found by name, not by what it says: the text is in the user's language.
+    QLabel* header = view->findChild<QLabel*>("availableHeader");
+    return header ? header->text() : QString();
 }
 
 } // namespace
@@ -204,7 +202,7 @@ void TestExtensionList::listsAlphabeticallyRefreshesAndKeepsRows()
     QTRY_COMPARE_WITH_TIMEOUT(list->count(), 3, 5000);
     QCOMPARE(server.requests(), 1);
     QCOMPARE(rowNames(list), QStringList({"alpha", "Mid", "Zeta"}));
-    QVERIFY(headerText(view.data()).startsWith("Available Extensions: 3 extensions \xC2\xB7 updated "));
+    QVERIFY(headerText(view.data()).startsWith("3 extension(s) available \xC2\xB7 updated "));
     QVERIFY(refresh->isEnabled());
 
     // The repository publishes a new extension and a new version: Refresh
@@ -219,7 +217,7 @@ void TestExtensionList::listsAlphabeticallyRefreshesAndKeepsRows()
     QTRY_COMPARE_WITH_TIMEOUT(list->count(), 4, 5000);
     QCOMPARE(server.requests(), 2);
     QCOMPARE(rowNames(list), QStringList({"alpha", "beta", "Mid", "Zeta"}));
-    QVERIFY(headerText(view.data()).startsWith("Available Extensions: 4 extensions \xC2\xB7 updated "));
+    QVERIFY(headerText(view.data()).startsWith("4 extension(s) available \xC2\xB7 updated "));
 
     // Trusting re-renders the rows; it is not another download, and it does
     // not throw the user back to the top of the list
@@ -251,7 +249,7 @@ void TestExtensionList::listsAlphabeticallyRefreshesAndKeepsRows()
     server.status = 503;
     QTest::mouseClick(refresh, Qt::LeftButton);
     QTRY_COMPARE_WITH_TIMEOUT(server.requests(), 3, 5000);
-    QTRY_VERIFY(headerText(view.data()).contains("1 repository unreachable"));
+    QTRY_VERIFY(headerText(view.data()).contains("1 repository(ies) unreachable"));
     QCOMPARE(rowNames(list), QStringList({"alpha", "beta", "Mid", "Zeta"}));
     QVERIFY(refresh->isEnabled());
 }

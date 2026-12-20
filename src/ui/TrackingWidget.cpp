@@ -39,16 +39,16 @@ void TrackingWidget::setupUi()
 
     // Header with tracker selection
     QHBoxLayout *headerLayout = new QHBoxLayout();
-    QLabel *titleLabel = new QLabel("Track Progress", this);
+    QLabel *titleLabel = new QLabel(tr("Track Progress"), this);
     titleLabel->setStyleSheet("font-size: 16px; font-weight: bold;");
     headerLayout->addWidget(titleLabel);
     headerLayout->addStretch();
 
     m_trackerCombo = new QComboBox(this);
     m_trackerCombo->setIconSize(QSize(20, 20));
-    m_trackerCombo->addItem(QIcon(":/icons/anilist.svg"), "AniList", "anilist");
-    m_trackerCombo->addItem(QIcon(":/icons/myanimelist.svg"), "MyAnimeList", "myanimelist");
-    m_trackerCombo->addItem(QIcon(":/icons/mangaupdates.svg"), "MangaUpdates", "mangaupdates");
+    m_trackerCombo->addItem(QIcon(":/icons/anilist.svg"), tr("AniList"), "anilist");
+    m_trackerCombo->addItem(QIcon(":/icons/myanimelist.svg"), tr("MyAnimeList"), "myanimelist");
+    m_trackerCombo->addItem(QIcon(":/icons/mangaupdates.svg"), tr("MangaUpdates"), "mangaupdates");
     connect(m_trackerCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &TrackingWidget::onTrackerChanged);
     headerLayout->addWidget(m_trackerCombo);
     layout->addLayout(headerLayout);
@@ -59,11 +59,11 @@ void TrackingWidget::setupUi()
     statusLayout->addWidget(m_statusLabel);
     statusLayout->addStretch();
 
-    m_loginBtn = new QPushButton("Login", this);
+    m_loginBtn = new QPushButton(tr("Login"), this);
     connect(m_loginBtn, &QPushButton::clicked, this, &TrackingWidget::onLoginClicked);
     statusLayout->addWidget(m_loginBtn);
 
-    m_logoutBtn = new QPushButton("Logout", this);
+    m_logoutBtn = new QPushButton(tr("Logout"), this);
     connect(m_logoutBtn, &QPushButton::clicked, this, &TrackingWidget::onLogoutClicked);
     statusLayout->addWidget(m_logoutBtn);
     layout->addLayout(statusLayout);
@@ -71,8 +71,8 @@ void TrackingWidget::setupUi()
     // Search section
     QHBoxLayout *searchLayout = new QHBoxLayout();
     m_searchEdit = new QLineEdit(this);
-    m_searchEdit->setPlaceholderText("Search manga on tracker...");
-    m_searchBtn = new QPushButton("Search", this);
+    m_searchEdit->setPlaceholderText(tr("Search manga on tracker..."));
+    m_searchBtn = new QPushButton(tr("Search"), this);
     connect(m_searchBtn, &QPushButton::clicked, this, &TrackingWidget::onSearchClicked);
     searchLayout->addWidget(m_searchEdit);
     searchLayout->addWidget(m_searchBtn);
@@ -86,11 +86,11 @@ void TrackingWidget::setupUi()
 
     // Bind / Unbind actions
     QHBoxLayout *bindLayout = new QHBoxLayout();
-    m_bindBtn = new QPushButton("Bind Selected Manga", this);
+    m_bindBtn = new QPushButton(tr("Bind Selected Manga"), this);
     connect(m_bindBtn, &QPushButton::clicked, this, &TrackingWidget::onBindClicked);
     bindLayout->addWidget(m_bindBtn);
 
-    m_unbindBtn = new QPushButton("Unbind", this);
+    m_unbindBtn = new QPushButton(tr("Unbind"), this);
     connect(m_unbindBtn, &QPushButton::clicked, this, &TrackingWidget::onUnbindClicked);
     bindLayout->addWidget(m_unbindBtn);
     layout->addLayout(bindLayout);
@@ -99,31 +99,31 @@ void TrackingWidget::setupUi()
     QHBoxLayout *updateLayout = new QHBoxLayout();
 
     m_statusCombo = new QComboBox(this);
-    m_statusCombo->addItem("Reading", TrackingService::Reading);
-    m_statusCombo->addItem("Completed", TrackingService::Completed);
-    m_statusCombo->addItem("On Hold", TrackingService::OnHold);
-    m_statusCombo->addItem("Dropped", TrackingService::Dropped);
-    m_statusCombo->addItem("Plan to Read", TrackingService::PlanToRead);
+    m_statusCombo->addItem(tr("Reading"), TrackingService::Reading);
+    m_statusCombo->addItem(tr("Completed"), TrackingService::Completed);
+    m_statusCombo->addItem(tr("On Hold"), TrackingService::OnHold);
+    m_statusCombo->addItem(tr("Dropped"), TrackingService::Dropped);
+    m_statusCombo->addItem(tr("Plan to Read"), TrackingService::PlanToRead);
 
     m_chaptersSpin = new QSpinBox(this);
     m_chaptersSpin->setRange(0, 9999);
-    m_chaptersSpin->setPrefix("Ch. ");
+    m_chaptersSpin->setPrefix(tr("Ch. "));
 
     m_scoreSpin = new QDoubleSpinBox(this);
     m_scoreSpin->setRange(0.0, 10.0);
     m_scoreSpin->setSingleStep(1.0);
     m_scoreSpin->setDecimals(1);
-    m_scoreSpin->setSpecialValueText("- (No rating)");
-    m_scoreSpin->setPrefix("★ ");
+    m_scoreSpin->setSpecialValueText(tr("- (No rating)"));
+    m_scoreSpin->setPrefix("★ "); // a glyph, not a word
 
-    m_updateBtn = new QPushButton("Update Progress", this);
+    m_updateBtn = new QPushButton(tr("Update Progress"), this);
     connect(m_updateBtn, &QPushButton::clicked, this, &TrackingWidget::onUpdateClicked);
 
-    updateLayout->addWidget(new QLabel("Status:", this));
+    updateLayout->addWidget(new QLabel(tr("Status:"), this));
     updateLayout->addWidget(m_statusCombo);
-    updateLayout->addWidget(new QLabel("Chapters:", this));
+    updateLayout->addWidget(new QLabel(tr("Chapters:"), this));
     updateLayout->addWidget(m_chaptersSpin);
-    updateLayout->addWidget(new QLabel("Score:", this));
+    updateLayout->addWidget(new QLabel(tr("Score:"), this));
     updateLayout->addWidget(m_scoreSpin);
     updateLayout->addWidget(m_updateBtn);
     layout->addLayout(updateLayout);
@@ -131,7 +131,7 @@ void TrackingWidget::setupUi()
     layout->addStretch();
 
     // Close button
-    QPushButton *closeBtn = new QPushButton("Close", this);
+    QPushButton *closeBtn = new QPushButton(tr("Close"), this);
     connect(closeBtn, &QPushButton::clicked, this, &TrackingWidget::closeRequested);
     layout->addWidget(closeBtn);
 }
@@ -145,17 +145,17 @@ void TrackingWidget::connectTrackerSignals()
         }
     });
     connect(m_tracker, &TrackingService::loginFailed, this, [this](const QString& err) {
-        QMessageBox::warning(this, "Login Failed", err);
+        QMessageBox::warning(this, tr("Login Failed"), err);
         refreshState();
     });
     connect(m_tracker, &TrackingService::searchResults, this, &TrackingWidget::onSearchResults);
     connect(m_tracker, &TrackingService::bindSuccess, this, &TrackingWidget::refreshState);
     connect(m_tracker, &TrackingService::updateSuccess, this, [this](long) {
-        QMessageBox::information(this, "Success", "Tracking progress updated!");
+        QMessageBox::information(this, tr("Success"), tr("Tracking progress updated!"));
         refreshState();
     });
     connect(m_tracker, &TrackingService::error, this, [this](const QString& msg) {
-        QMessageBox::warning(this, "Tracker Error", msg);
+        QMessageBox::warning(this, tr("Tracker Error"), msg);
     });
 }
 
@@ -223,7 +223,8 @@ void TrackingWidget::refreshState()
 
     if (loggedIn) {
         if (isBound) {
-            m_statusLabel->setText(QString("✅ Bound to %1 (ID: %2)").arg(m_tracker->name()).arg(entry.id));
+            m_statusLabel->setText(
+                tr("✅ Bound to %1 (ID: %2)").arg(m_tracker->name()).arg(entry.id));
             m_statusLabel->setStyleSheet("color: #A3BE8C; font-weight: bold;");
 
             int readCh = entry.chaptersRead;
@@ -242,11 +243,11 @@ void TrackingWidget::refreshState()
             int idx = m_statusCombo->findData(entry.status);
             if (idx >= 0) m_statusCombo->setCurrentIndex(idx);
         } else {
-            m_statusLabel->setText(QString("Logged in to %1 (Not bound)").arg(m_tracker->name()));
+            m_statusLabel->setText(tr("Logged in to %1 (Not bound)").arg(m_tracker->name()));
             m_statusLabel->setStyleSheet("color: #EBCB8B;");
         }
     } else {
-        m_statusLabel->setText(QString("Not logged in to %1").arg(m_tracker->name()));
+        m_statusLabel->setText(tr("Not logged in to %1").arg(m_tracker->name()));
         m_statusLabel->setStyleSheet("color: #BF616A;");
     }
 }
@@ -255,7 +256,7 @@ void TrackingWidget::onLoginClicked()
 {
     if (m_tracker->id() == "mangaupdates") {
         QDialog dialog(this);
-        dialog.setWindowTitle("Login to MangaUpdates");
+        dialog.setWindowTitle(tr("Login to MangaUpdates"));
         QFormLayout form(&dialog);
 
         QLineEdit userEdit(&dialog);
@@ -282,9 +283,10 @@ void TrackingWidget::onLoginClicked()
         QDesktopServices::openUrl(m_tracker->authUrl());
 
         bool ok;
-        QString code = QInputDialog::getText(this, "MyAnimeList Login",
-            "After approving in browser, paste the authorization 'code' parameter from the URL:",
-            QLineEdit::Normal, "", &ok);
+        QString code = QInputDialog::getText(this, tr("MyAnimeList Login"),
+                                             tr("After approving in browser, paste the "
+                                                "authorization 'code' parameter from the URL:"),
+                                             QLineEdit::Normal, "", &ok);
 
         if (ok && !code.trimmed().isEmpty()) {
             m_tracker->login(code.trimmed());
@@ -294,8 +296,8 @@ void TrackingWidget::onLoginClicked()
         QDesktopServices::openUrl(m_tracker->authUrl());
 
         bool ok;
-        QString token = QInputDialog::getText(this, "AniList Login",
-            "After authorizing in browser, paste the access_token parameter from the URL:",
+        QString token = QInputDialog::getText(this, tr("AniList Login"),
+            tr("After authorizing in browser, paste the access_token parameter from the URL:"),
             QLineEdit::Normal, "", &ok);
 
         if (ok && !token.trimmed().isEmpty()) {
@@ -324,14 +326,15 @@ void TrackingWidget::onSearchResults(const QList<TrackingSearchResult>& results)
     m_resultsList->clear();
 
     if (results.isEmpty()) {
-        QListWidgetItem *item = new QListWidgetItem("No results found. Try modifying the search term.", m_resultsList);
+        QListWidgetItem *item = new QListWidgetItem(
+            tr("No results found. Try modifying the search term."), m_resultsList);
         item->setFlags(Qt::NoItemFlags);
         return;
     }
 
     for (const TrackingSearchResult& r : results) {
         QString text = r.totalChapters > 0
-            ? QString("%1 (%2 chapters)").arg(r.title).arg(r.totalChapters)
+            ? tr("%1 (%2 chapters)").arg(r.title).arg(r.totalChapters)
             : r.title;
         QListWidgetItem *item = new QListWidgetItem(text, m_resultsList);
         item->setData(Qt::UserRole, static_cast<qlonglong>(r.remoteId));
@@ -343,14 +346,18 @@ void TrackingWidget::onBindClicked()
 {
     QListWidgetItem *item = m_resultsList->currentItem();
     if (!item) {
-        QMessageBox::warning(this, "Error", "Please select a series from the search results to bind.");
+        QMessageBox::warning(this, tr("Error"),
+                             tr("Please select a series from the search results to bind."));
         return;
     }
 
     long remoteId = item->data(Qt::UserRole).toLongLong();
     m_tracker->bind(m_mangaId, remoteId);
     refreshState();
-    QMessageBox::information(this, "Bound", QString("Successfully bound to \"%1\"!\nYou can now adjust status, chapters read, or score and click 'Update Progress'.").arg(item->text()));
+    QMessageBox::information(this, tr("Bound"),
+                             tr("Successfully bound to \"%1\"!\nYou can now adjust status, "
+                                "chapters read, or score and click 'Update Progress'.")
+                                 .arg(item->text()));
 }
 
 void TrackingWidget::onUnbindClicked()

@@ -67,6 +67,7 @@ void MoreView::setupUi() {
   circleLayout->setSpacing(0);
   circleLayout->setAlignment(Qt::AlignCenter);
 
+  // The logo is drawn with letters, not words: nothing to translate.
   m_logoLabel = new QLabel("み", logoCircle);
   m_logoLabel->setAlignment(Qt::AlignCenter);
 
@@ -81,41 +82,41 @@ void MoreView::setupUi() {
 
   // Toggles Section
   m_downloadedOnlyToggle = addToggleItem(
-      ":/icons/downloads.svg", "Downloaded only",
-      "Only show manga that are downloaded",
+      ":/icons/downloads.svg", tr("Downloaded only"),
+      tr("Only show manga that are downloaded"),
       PreferenceManager::instance().value("downloadedOnly", false).toBool(),
       [this](bool checked) { emit downloadedOnlyChanged(checked); });
 
   m_incognitoToggle = addToggleItem(
-      ":/icons/history.svg", "Incognito mode", "Pause history tracking",
+      ":/icons/history.svg", tr("Incognito mode"), tr("Pause history tracking"),
       PreferenceManager::instance().value("security/incognito", false).toBool(),
       [this](bool checked) { emit incognitoChanged(checked); });
 
   addSeparator();
 
   // Actions Section
-  addActionItem(":/icons/downloads.svg", "Download queue", "",
+  addActionItem(":/icons/downloads.svg", tr("Download queue"), "",
                 [this]() { emit downloadsRequested(); });
-  addActionItem(":/icons/categories.svg", "Categories", "",
+  addActionItem(":/icons/categories.svg", tr("Categories"), "",
                 [this]() { emit categoriesRequested(); });
-  addActionItem(":/icons/statistics.svg", "Statistics", "",
+  addActionItem(":/icons/statistics.svg", tr("Statistics"), "",
                 [this]() { emit statisticsRequested(); });
-  addActionItem(":/icons/downloads.svg", "Data and storage", "",
+  addActionItem(":/icons/downloads.svg", tr("Data and storage"), "",
                 [this]() { emit dataStorageRequested(); });
-  addActionItem(":/icons/extensions.svg", "Extensions", "",
+  addActionItem(":/icons/extensions.svg", tr("Extensions"), "",
                 [this]() { emit extensionsRequested(); });
 
   addSeparator();
 
-  addActionItem(":/icons/settings.svg", "Settings", "",
+  addActionItem(":/icons/settings.svg", tr("Settings"), "",
                 [this]() { emit settingsRequested(); });
-  addActionItem(":/icons/refresh.svg", "Check for updates", "",
+  addActionItem(":/icons/refresh.svg", tr("Check for updates"), "",
                 [this]() { emit checkUpdatesRequested(); });
-  addActionItem(":/icons/about.svg", "About", "",
+  addActionItem(":/icons/about.svg", tr("About"), "",
                 [this]() { emit aboutRequested(); });
-  addActionItem(":/icons/help.svg", "Help", "",
+  addActionItem(":/icons/help.svg", tr("Help"), "",
                 [this]() { emit helpRequested(); });
-  addActionItem(":/icons/public.svg", "Donate", "", [this]() {
+  addActionItem(":/icons/public.svg", tr("Donate"), "", [this]() {
     // Explains that MihonQT has no donation setup of its own and points at
     // Mihon instead — see docs/DONATE.md on the project website.
     QDesktopServices::openUrl(QUrl("https://fam007e.github.io/mihonQT/DONATE.html"));

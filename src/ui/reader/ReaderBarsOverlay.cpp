@@ -37,7 +37,7 @@ ReaderBarsOverlay::ReaderBarsOverlay(QWidget *parent)
     topLayout->setContentsMargins(8, 0, 16, 0);
     topLayout->setSpacing(8);
 
-    m_backBtn = new QPushButton("←", m_topBar);
+    m_backBtn = new QPushButton(tr("←"), m_topBar);
     m_backBtn->setFixedSize(40, 40);
     m_backBtn->setFlat(true);
     m_backBtn->setProperty("flatIcon", true);
@@ -61,17 +61,17 @@ ReaderBarsOverlay::ReaderBarsOverlay(QWidget *parent)
     m_prevChapterBtn->setFixedSize(44, 44);
     m_prevChapterBtn->setFlat(true);
     m_prevChapterBtn->setCursor(Qt::PointingHandCursor);
-    m_prevChapterBtn->setToolTip("Previous chapter");
+    m_prevChapterBtn->setToolTip(tr("Previous chapter"));
     bottomLayout->addWidget(m_prevChapterBtn);
 
-    m_pageStartLabel = new QLabel("1", m_bottomBar);
+    m_pageStartLabel = new QLabel(tr("1"), m_bottomBar);
     bottomLayout->addWidget(m_pageStartLabel);
 
     m_pageSlider = new QSlider(Qt::Horizontal, m_bottomBar);
     m_pageSlider->setRange(1, 1);
     bottomLayout->addWidget(m_pageSlider, 1);
 
-    m_pageEndLabel = new QLabel("1", m_bottomBar);
+    m_pageEndLabel = new QLabel(tr("1"), m_bottomBar);
     bottomLayout->addWidget(m_pageEndLabel);
 
     m_nextChapterBtn = new QPushButton(m_bottomBar);
@@ -79,7 +79,7 @@ ReaderBarsOverlay::ReaderBarsOverlay(QWidget *parent)
     m_nextChapterBtn->setFixedSize(44, 44);
     m_nextChapterBtn->setFlat(true);
     m_nextChapterBtn->setCursor(Qt::PointingHandCursor);
-    m_nextChapterBtn->setToolTip("Next chapter");
+    m_nextChapterBtn->setToolTip(tr("Next chapter"));
     bottomLayout->addWidget(m_nextChapterBtn);
 
     connect(m_backBtn, &QPushButton::clicked, this, &ReaderBarsOverlay::backRequested);

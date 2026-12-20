@@ -94,7 +94,7 @@ void SourceBrowseView::setupUi()
     QHBoxLayout *headerLayout = new QHBoxLayout(header);
     headerLayout->setContentsMargins(8, 0, 16, 0);
 
-    QPushButton *backBtn = new QPushButton("←", this);
+    QPushButton *backBtn = new QPushButton(tr("←"), this);
     backBtn->setFlat(true);
     backBtn->setProperty("flatIcon", true);
     backBtn->setFixedSize(40, 40);
@@ -102,7 +102,7 @@ void SourceBrowseView::setupUi()
     connect(backBtn, &QPushButton::clicked, this, &SourceBrowseView::backRequested);
     headerLayout->addWidget(backBtn);
 
-    m_sourceNameLabel = new QLabel("Source", this);
+    m_sourceNameLabel = new QLabel(tr("Source"), this);
     headerLayout->addWidget(m_sourceNameLabel, 1);
 
     mainLayout->addWidget(header);
@@ -114,15 +114,15 @@ void SourceBrowseView::setupUi()
     searchLayout->setSpacing(10);
 
     m_searchEdit = new QLineEdit(this);
-    m_searchEdit->setPlaceholderText("Search source...");
+    m_searchEdit->setPlaceholderText(tr("Search source..."));
     m_searchEdit->setClearButtonEnabled(true);
     m_searchEdit->setFixedHeight(40);
     connect(m_searchEdit, &QLineEdit::returnPressed, this, &SourceBrowseView::onSearchTriggered);
     searchLayout->addWidget(m_searchEdit);
 
     QHBoxLayout *filterLayout = new QHBoxLayout();
-    m_popularBtn = new QPushButton("Popular", this);
-    m_latestBtn = new QPushButton("Latest", this);
+    m_popularBtn = new QPushButton(tr("Popular"), this);
+    m_latestBtn = new QPushButton(tr("Latest"), this);
     m_popularBtn->setCheckable(true);
     m_latestBtn->setCheckable(true);
     m_popularBtn->setCursor(Qt::PointingHandCursor);
@@ -131,15 +131,16 @@ void SourceBrowseView::setupUi()
     connect(m_popularBtn, &QPushButton::clicked, this, &SourceBrowseView::onPopularClicked);
     connect(m_latestBtn, &QPushButton::clicked, this, &SourceBrowseView::onLatestClicked);
 
-    m_siteWebViewBtn = new QPushButton("Open in WebView", this);
+    m_siteWebViewBtn = new QPushButton(tr("Open in WebView"), this);
     m_siteWebViewBtn->setCursor(Qt::PointingHandCursor);
-    m_siteWebViewBtn->setToolTip("Open the source's site in a WebView — solve bot challenges manually; "
-                                 "the cookies carry over to browsing");
+    m_siteWebViewBtn->setToolTip(
+        tr("Open the source's site in a WebView — solve bot challenges manually; "
+           "the cookies carry over to browsing"));
     connect(m_siteWebViewBtn, &QPushButton::clicked, this, &SourceBrowseView::onOpenSiteWebView);
 
     m_filterBtn = new QPushButton(this);
     m_filterBtn->setIcon(QIcon(":/icons/filter.svg"));
-    m_filterBtn->setToolTip("Advanced filters");
+    m_filterBtn->setToolTip(tr("Advanced filters"));
     m_filterBtn->setCursor(Qt::PointingHandCursor);
     m_filterBtn->hide(); // shown when the source provides a filter list
     connect(m_filterBtn, &QPushButton::clicked, this, &SourceBrowseView::onFiltersClicked);
@@ -287,7 +288,7 @@ void SourceBrowseView::rebuildFilterButton()
 {
     if (!m_filterBtn) return;
     m_filterBtn->setVisible(!m_filterDescriptors.isEmpty());
-    m_filterBtn->setText(filtersChanged() ? QStringLiteral("Filters •") : QStringLiteral("Filters"));
+    m_filterBtn->setText(filtersChanged() ? tr("Filters •") : tr("Filters"));
 }
 
 bool SourceBrowseView::filtersChanged() const
@@ -395,11 +396,12 @@ void SourceBrowseView::onFiltersClicked()
             QVariantMap sortValue = current.toMap();
             combo->setCurrentIndex(sortValue.value("index", 0).toInt());
             QPushButton *orderBtn = new QPushButton(
-                sortValue.value("ascending", false).toBool() ? "Ascending" : "Descending", form);
+                sortValue.value("ascending", false).toBool() ? tr("Ascending") : tr("Descending"),
+                form);
             orderBtn->setCheckable(true);
             orderBtn->setChecked(sortValue.value("ascending", false).toBool());
             connect(orderBtn, &QPushButton::toggled, orderBtn, [orderBtn](bool up) {
-                orderBtn->setText(up ? "Ascending" : "Descending");
+                orderBtn->setText(up ? tr("Ascending") : tr("Descending"));
             });
             row->addWidget(combo, 1);
             row->addWidget(orderBtn);
@@ -421,8 +423,8 @@ void SourceBrowseView::onFiltersClicked()
     outerLayout->addWidget(scroll);
 
     QHBoxLayout *buttons = new QHBoxLayout();
-    QPushButton *resetBtn = new QPushButton("Reset", &dialog);
-    QPushButton *applyBtn = new QPushButton("Apply", &dialog);
+    QPushButton *resetBtn = new QPushButton(tr("Reset"), &dialog);
+    QPushButton *applyBtn = new QPushButton(tr("Apply"), &dialog);
     applyBtn->setDefault(true);
     buttons->addWidget(resetBtn);
     buttons->addStretch();
@@ -492,19 +494,19 @@ void SourceBrowseView::startFetch(Mode mode, int page)
     QFuture<QList<Manga>> future;
     switch (mode) {
     case Mode::Popular:
-        if (m_fullScreenLoad) m_statusLabel->setText("Loading popular manga...");
+        if (m_fullScreenLoad) m_statusLabel->setText(tr("Loading popular manga..."));
         future = QtConcurrent::run([src, page]() {
             return src->getPopularManga(page);
         });
         break;
     case Mode::Latest:
-        if (m_fullScreenLoad) m_statusLabel->setText("Loading latest updates...");
+        if (m_fullScreenLoad) m_statusLabel->setText(tr("Loading latest updates..."));
         future = QtConcurrent::run([src, page]() {
             return src->getLatestUpdates(page);
         });
         break;
     case Mode::Search: {
-        if (m_fullScreenLoad) m_statusLabel->setText(QString("Searching \"%1\"...").arg(query));
+        if (m_fullScreenLoad) m_statusLabel->setText(tr("Searching \"%1\"...").arg(query));
         // Only hand the filter array over when the user actually changed
         // something — plain searches keep the exact legacy call shape.
         const bool useFilters = filtersChanged();
@@ -524,7 +526,7 @@ void SourceBrowseView::startFetch(Mode mode, int page)
         m_popularBtn->setEnabled(false);
         m_latestBtn->setEnabled(false);
     } else {
-        m_statusLabel->setText("Loading more...");
+        m_statusLabel->setText(tr("Loading more..."));
         m_statusLabel->show();
     }
 

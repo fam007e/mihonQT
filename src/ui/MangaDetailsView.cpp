@@ -6,6 +6,7 @@
 #include "database/ChapterRepository.h"
 #include "database/CategoryRepository.h"
 #include "model/ChapterSort.h"
+#include <QCoreApplication>
 #include <QUrl>
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -71,16 +72,25 @@ static QString cleanSynopsis(const QString& raw)
     return text.trimmed();
 }
 
+// The status names a chapter list shows. A free function, so the context is
+// named by hand; it is the view the statuses belong to.
 static QString statusText(int status)
 {
     switch (status) {
-    case MangaStatus::ONGOING:   return "Ongoing";
-    case MangaStatus::COMPLETED: return "Completed";
-    case MangaStatus::LICENSED:  return "Licensed";
-    case MangaStatus::PUBLISHING_FINISHED: return "Publishing finished";
-    case MangaStatus::CANCELLED: return "Cancelled";
-    case MangaStatus::ON_HIATUS: return "On hiatus";
-    default: return "Unknown";
+    case MangaStatus::ONGOING:
+        return QCoreApplication::translate("MangaDetailsView", "Ongoing");
+    case MangaStatus::COMPLETED:
+        return QCoreApplication::translate("MangaDetailsView", "Completed");
+    case MangaStatus::LICENSED:
+        return QCoreApplication::translate("MangaDetailsView", "Licensed");
+    case MangaStatus::PUBLISHING_FINISHED:
+        return QCoreApplication::translate("MangaDetailsView", "Publishing finished");
+    case MangaStatus::CANCELLED:
+        return QCoreApplication::translate("MangaDetailsView", "Cancelled");
+    case MangaStatus::ON_HIATUS:
+        return QCoreApplication::translate("MangaDetailsView", "On hiatus");
+    default:
+        return QCoreApplication::translate("MangaDetailsView", "Unknown");
     }
 }
 
@@ -131,6 +141,7 @@ public:
         topRow->addWidget(m_titleLabel, 1);
 
         m_bookmarkBadge = new QLabel(this);
+        // A glyph, not a word: nothing to translate.
         m_bookmarkBadge->setText("★");
         m_bookmarkBadge->setStyleSheet("color: #EBCB8B; font-size: 14px; background: transparent;");
         m_bookmarkBadge->setVisible(chapter.bookmark());
@@ -156,7 +167,7 @@ public:
         if (!date.isEmpty()) sub << date;
         if (!chapter.scanlator().isEmpty()) sub << chapter.scanlator();
         if (chapter.lastPageRead() > 0 && !chapter.isRead())
-            sub << QStringLiteral("Page %1").arg(chapter.lastPageRead() + 1);
+            sub << tr("Page %1").arg(chapter.lastPageRead() + 1);
         m_subLabel->setText(sub.join("  •  "));
 
         // Make labels pass mouse events through so clicks and right-clicks hit ChapterRow directly
@@ -254,33 +265,35 @@ protected:
         menu->setAttribute(Qt::WA_DeleteOnClose);
         connect(menu, &QMenu::aboutToHide, this, [this]() { m_menuOpen = false; });
         if (m_chapter.isRead()) {
-            menu->addAction("Mark as unread", [this]() {
+            menu->addAction(QCoreApplication::translate("ChapterRow", "Mark as unread"), [this]() {
                 if (onMarkUnread) onMarkUnread(m_chapter);
             });
         } else {
-            menu->addAction("Mark as read", [this]() {
+            menu->addAction(QCoreApplication::translate("ChapterRow", "Mark as read"), [this]() {
                 if (onMarkRead) onMarkRead(m_chapter);
             });
         }
 
-        menu->addAction("Mark previous chapters as read", [this]() {
-            if (onMarkPreviousRead) onMarkPreviousRead(m_chapter);
-        });
+        menu->addAction(QCoreApplication::translate("ChapterRow", "Mark previous chapters as read"),
+                        [this]() {
+                            if (onMarkPreviousRead) onMarkPreviousRead(m_chapter);
+                        });
 
         if (m_chapter.bookmark()) {
-            menu->addAction("Remove bookmark", [this]() {
+            menu->addAction(QCoreApplication::translate("ChapterRow", "Remove bookmark"), [this]() {
                 if (onToggleBookmark) onToggleBookmark(m_chapter);
             });
         } else {
-            menu->addAction("Bookmark", [this]() {
+            menu->addAction(QCoreApplication::translate("ChapterRow", "Bookmark"), [this]() {
                 if (onToggleBookmark) onToggleBookmark(m_chapter);
             });
         }
 
         menu->addSeparator();
-        menu->addAction("Select multiple chapters", [this]() {
-            if (onStartSelection) onStartSelection();
-        });
+        menu->addAction(QCoreApplication::translate("ChapterRow", "Select multiple chapters"),
+                        [this]() {
+                            if (onStartSelection) onStartSelection();
+                        });
 
         // popup(), not exec(): exec() runs a nested event loop while this widget
         // is still on the stack. Action handlers call refreshChapters(), which
@@ -376,7 +389,7 @@ void MangaDetailsView::setupUi()
     topLayout->setContentsMargins(8, 0, 12, 0);
 
     QPushButton *backBtn = new QPushButton(topBar);
-    backBtn->setText("←");
+    backBtn->setText(tr("←"));
     backBtn->setFlat(true);
     backBtn->setProperty("flatIcon", true);
     backBtn->setFixedSize(40, 40);
@@ -389,7 +402,7 @@ void MangaDetailsView::setupUi()
 
     m_openWebViewButton = new QPushButton(topBar);
     m_openWebViewButton->setIcon(QIcon(":/icons/public.svg"));
-    m_openWebViewButton->setToolTip("Open in WebView");
+    m_openWebViewButton->setToolTip(tr("Open in WebView"));
     m_openWebViewButton->setFlat(true);
     m_openWebViewButton->setProperty("flatIcon", true);
     m_openWebViewButton->setFixedSize(40, 40);
@@ -448,7 +461,7 @@ void MangaDetailsView::setupUi()
     actionsLayout->addStretch();
 
     m_libraryButton = new QPushButton(content);
-    m_libraryButton->setToolTip("Add to/Remove from library");
+    m_libraryButton->setToolTip(tr("Add to/Remove from library"));
     m_libraryButton->setFixedSize(56, 44);
     connect(m_libraryButton, &QPushButton::clicked, this, [this]() {
         MangaRepository& repo = DatabaseManager::instance().mangaRepository();
@@ -457,22 +470,23 @@ void MangaDetailsView::setupUi()
             updateLibraryButton();
             emit libraryStatusChanged();
         } else {
-            QMessageBox::warning(this, "Error", "Failed to update library status.");
+            QMessageBox::warning(this, tr("Error"), tr("Failed to update library status."));
             m_manga.setFavorite(!m_manga.favorite());
         }
     });
     actionsLayout->addWidget(m_libraryButton);
 
     m_categoriesButton = new QPushButton(content);
-    m_categoriesButton->setText("Categories");
+    m_categoriesButton->setText(tr("Categories"));
     connect(m_categoriesButton, &QPushButton::clicked, this, [this]() {
         if (!m_manga.favorite()) {
-            QMessageBox::information(this, "Info", "Add to library first to set categories.");
+            QMessageBox::information(this, tr("Info"),
+                                     tr("Add to library first to set categories."));
             return;
         }
 
         QDialog dialog(this);
-        dialog.setWindowTitle("Set Categories");
+        dialog.setWindowTitle(tr("Set Categories"));
         QVBoxLayout *layout = new QVBoxLayout(&dialog);
 
         CategoryRepository& catRepo = DatabaseManager::instance().categoryRepository();
@@ -504,10 +518,10 @@ void MangaDetailsView::setupUi()
     actionsLayout->addWidget(m_categoriesButton);
 
     m_trackingButton = new QPushButton(content);
-    m_trackingButton->setText("Tracking");
+    m_trackingButton->setText(tr("Tracking"));
     connect(m_trackingButton, &QPushButton::clicked, this, [this]() {
         QDialog dialog(this);
-        dialog.setWindowTitle(QString("Tracking - %1").arg(m_manga.title()));
+        dialog.setWindowTitle(tr("Tracking - %1").arg(m_manga.title()));
         dialog.resize(520, 560);
         QVBoxLayout *dlgLayout = new QVBoxLayout(&dialog);
         dlgLayout->setContentsMargins(0, 0, 0, 0);
@@ -572,7 +586,7 @@ void MangaDetailsView::setupUi()
     chLayout->addStretch();
 
     m_selectButton = new QPushButton(chapterHeader);
-    m_selectButton->setText("Select");
+    m_selectButton->setText(tr("Select"));
     m_selectButton->setFlat(true);
     m_selectButton->setCursor(Qt::PointingHandCursor);
     connect(m_selectButton, &QPushButton::clicked, this, [this]() {
@@ -583,7 +597,7 @@ void MangaDetailsView::setupUi()
     // Mihon-style "Refresh" (re-fetch the chapter list from the source).
     m_refreshButton = new QPushButton(chapterHeader);
     m_refreshButton->setIcon(QIcon(":/icons/refresh.svg"));
-    m_refreshButton->setToolTip("Refresh from source");
+    m_refreshButton->setToolTip(tr("Refresh from source"));
     m_refreshButton->setFlat(true);
     m_refreshButton->setProperty("flatIcon", true);
     m_refreshButton->setFixedSize(40, 40);
@@ -616,10 +630,10 @@ void MangaDetailsView::setupUi()
     m_filterButton->setFixedSize(40, 40);
     // Mihon-style chapter filter menu
     QMenu *filterMenu = new QMenu(m_filterButton);
-    QAction *allAct = filterMenu->addAction("All chapters");
-    QAction *unreadAct = filterMenu->addAction("Unread");
-    QAction *dlAct = filterMenu->addAction("Downloaded");
-    QAction *bmAct = filterMenu->addAction("Bookmarked");
+    QAction *allAct = filterMenu->addAction(tr("All chapters"));
+    QAction *unreadAct = filterMenu->addAction(tr("Unread"));
+    QAction *dlAct = filterMenu->addAction(tr("Downloaded"));
+    QAction *bmAct = filterMenu->addAction(tr("Bookmarked"));
     for (QAction *a : {allAct, unreadAct, dlAct, bmAct}) a->setCheckable(true);
     allAct->setChecked(true);
     auto setFilter = [this, allAct, unreadAct, dlAct, bmAct](ChapterFilter f) {
@@ -635,11 +649,11 @@ void MangaDetailsView::setupUi()
     connect(bmAct, &QAction::triggered, this, [setFilter]() { setFilter(BookmarkedOnly); });
 
     filterMenu->addSeparator();
-    QAction *sortByHeader = filterMenu->addAction("Sort by");
+    QAction *sortByHeader = filterMenu->addAction(tr("Sort by"));
     sortByHeader->setEnabled(false);
-    QAction *sortSourceAct = filterMenu->addAction("By source");
-    QAction *sortNumberAct = filterMenu->addAction("By chapter number");
-    QAction *sortDateAct = filterMenu->addAction("By upload date");
+    QAction *sortSourceAct = filterMenu->addAction(tr("By source"));
+    QAction *sortNumberAct = filterMenu->addAction(tr("By chapter number"));
+    QAction *sortDateAct = filterMenu->addAction(tr("By upload date"));
     for (QAction *a : {sortSourceAct, sortNumberAct, sortDateAct}) a->setCheckable(true);
 
     auto setSortMode = [this](long mode) {
@@ -671,12 +685,12 @@ void MangaDetailsView::setupUi()
     selLayout->setContentsMargins(20, 4, 12, 4);
     selLayout->setSpacing(8);
 
-    m_selectionCountLabel = new QLabel("0 selected", m_selectionBar);
+    m_selectionCountLabel = new QLabel(tr("0 selected"), m_selectionBar);
     m_selectionCountLabel->setStyleSheet("font-weight: bold;");
     selLayout->addWidget(m_selectionCountLabel);
     selLayout->addStretch();
 
-    m_selectAllBtn = new QPushButton("Select All", m_selectionBar);
+    m_selectAllBtn = new QPushButton(tr("Select All"), m_selectionBar);
     connect(m_selectAllBtn, &QPushButton::clicked, this, [this]() {
         bool allSelected = true;
         for (ChapterRow *row : chapterRows()) {
@@ -689,25 +703,25 @@ void MangaDetailsView::setupUi()
     });
     selLayout->addWidget(m_selectAllBtn);
 
-    m_markReadBtn = new QPushButton("Mark as read", m_selectionBar);
+    m_markReadBtn = new QPushButton(tr("Mark as read"), m_selectionBar);
     connect(m_markReadBtn, &QPushButton::clicked, this, [this]() {
         markSelectedAsRead(true);
     });
     selLayout->addWidget(m_markReadBtn);
 
-    m_markUnreadBtn = new QPushButton("Mark as unread", m_selectionBar);
+    m_markUnreadBtn = new QPushButton(tr("Mark as unread"), m_selectionBar);
     connect(m_markUnreadBtn, &QPushButton::clicked, this, [this]() {
         markSelectedAsRead(false);
     });
     selLayout->addWidget(m_markUnreadBtn);
 
-    m_bookmarkBtn = new QPushButton("Bookmark", m_selectionBar);
+    m_bookmarkBtn = new QPushButton(tr("Bookmark"), m_selectionBar);
     connect(m_bookmarkBtn, &QPushButton::clicked, this, [this]() {
         bookmarkSelected();
     });
     selLayout->addWidget(m_bookmarkBtn);
 
-    m_cancelSelectBtn = new QPushButton("Done", m_selectionBar);
+    m_cancelSelectBtn = new QPushButton(tr("Done"), m_selectionBar);
     connect(m_cancelSelectBtn, &QPushButton::clicked, this, [this]() {
         setSelectionMode(false);
     });
@@ -810,7 +824,7 @@ void MangaDetailsView::updateHeader()
     m_statusLabel->setText(statusText(m_manga.status()));
 
     // Cover (cached async load)
-    m_coverLabel->setText("…");
+    m_coverLabel->setText(tr("…"));
     QString thumb = m_manga.thumbnailUrl();
     if (thumb.isEmpty() && m_manga.source() == 0) {
         QDir dir(m_manga.url());
@@ -869,13 +883,13 @@ void MangaDetailsView::updateDescriptionText()
     m_descriptionLabel->show();
 
     if (desc.length() > 250 && !m_descriptionExpanded) {
-        m_descriptionLabel->setText(desc.left(250) + "…");
-        m_moreButton->setText("More ▼");
+        m_descriptionLabel->setText(desc.left(250) + tr("…"));
+        m_moreButton->setText(tr("More ▼"));
         m_moreButton->show();
     } else {
         m_descriptionLabel->setText(desc);
         if (desc.length() > 250) {
-            m_moreButton->setText("Less ▲");
+            m_moreButton->setText(tr("Less ▲"));
             m_moreButton->show();
         } else {
             m_moreButton->hide();
@@ -885,17 +899,17 @@ void MangaDetailsView::updateDescriptionText()
 
 void MangaDetailsView::updateLibraryButton()
 {
-    m_libraryButton->setText(m_manga.favorite()
-        ? QStringLiteral("✓")          // in library
-        : QStringLiteral("＋"));        // not in library
-    m_libraryButton->setToolTip(m_manga.favorite() ? "Remove from Library" : "Add to Library");
+    m_libraryButton->setText(m_manga.favorite() ? QStringLiteral("✓")    // in library
+                                                : QStringLiteral("＋")); // not in library
+    m_libraryButton->setToolTip(m_manga.favorite() ? tr("Remove from Library")
+                                                   : tr("Add to Library"));
 }
 
 void MangaDetailsView::updateSortButton()
 {
     QString dirStr = m_manga.sortDescending() ? "↓" : "↑";
     m_sortButton->setText(dirStr);
-    m_sortButton->setToolTip("Toggle chapter sort direction");
+    m_sortButton->setToolTip(tr("Toggle chapter sort direction"));
 }
 
 void MangaDetailsView::refreshChapters()
@@ -1042,7 +1056,7 @@ void MangaDetailsView::refreshChapters()
 void MangaDetailsView::beginChaptersRefresh()
 {
     if (m_refreshButton) m_refreshButton->setEnabled(false);
-    m_chaptersHeaderLabel->setText(QStringLiteral("Refreshing from source…"));
+    m_chaptersHeaderLabel->setText(tr("Refreshing from source…"));
 }
 
 void MangaDetailsView::endChaptersRefresh(int newChapters)
@@ -1051,7 +1065,7 @@ void MangaDetailsView::endChaptersRefresh(int newChapters)
     // The caller refreshed the list first; the header then carries the outcome
     // of this refresh until the next refreshChapters() recomputes it.
     if (newChapters < 0)
-        m_chaptersHeaderLabel->setText(QStringLiteral("No chapters found"));
+        m_chaptersHeaderLabel->setText(tr("No chapters found"));
     else if (newChapters > 0)
         m_chaptersHeaderLabel->setText(
             m_chaptersHeaderLabel->text() + QStringLiteral("  ·  +%1 new").arg(newChapters));
@@ -1062,7 +1076,7 @@ void MangaDetailsView::setSelectionMode(bool active)
     m_selectionMode = active;
     m_lastSelectedRowIndex = -1;
     m_selectionBar->setVisible(active);
-    m_selectButton->setText(active ? "Cancel" : "Select");
+    m_selectButton->setText(active ? tr("Cancel") : tr("Select"));
     for (ChapterRow *row : chapterRows()) {
         row->setSelectionMode(active);
     }
@@ -1075,7 +1089,7 @@ void MangaDetailsView::updateSelectionCount()
     for (ChapterRow *row : chapterRows()) {
         if (row->isSelected()) ++count;
     }
-    m_selectionCountLabel->setText(QString("%1 selected").arg(count));
+    m_selectionCountLabel->setText(tr("%1 selected").arg(count));
     m_markReadBtn->setEnabled(count > 0);
     m_markUnreadBtn->setEnabled(count > 0);
     m_bookmarkBtn->setEnabled(count > 0);

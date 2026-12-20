@@ -61,7 +61,8 @@ void SourceListView::onSourceClicked(QListWidgetItem *item)
     SourceBase* source = m_sourceManager->getSourceById(sourceId);
     if (LocalSource* localSource = dynamic_cast<LocalSource*>(source)) {
         if (localSource->getBaseDirectory().isEmpty()) {
-            QString dir = QFileDialog::getExistingDirectory(this, "Select Local Manga Directory", QDir::homePath());
+            QString dir = QFileDialog::getExistingDirectory(
+                this, tr("Select Local Manga Directory"), QDir::homePath());
             if (!dir.isEmpty()) {
                 localSource->setBaseDirectory(dir);
                 QSettings settings("MihonQT", "MihonQT");
@@ -84,12 +85,12 @@ void SourceListView::onCustomContextMenuRequested(const QPoint &pos)
 
     if (source && source->id() == 0) { // Local Source ID is 0
         QMenu contextMenu(this);
-        QAction *editPathAction = contextMenu.addAction("Edit Local Manga Folder");
+        QAction *editPathAction = contextMenu.addAction(tr("Edit Local Manga Folder"));
 
         connect(editPathAction, &QAction::triggered, this, [this, source]() {
-            QString dir = QFileDialog::getExistingDirectory(this, "Select Local Manga Directory",
-                                                          QDir::homePath(),
-                                                          QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
+            QString dir = QFileDialog::getExistingDirectory(
+                this, tr("Select Local Manga Directory"), QDir::homePath(),
+                QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
             if (!dir.isEmpty()) {
                 QSettings settings("MihonQT", "MihonQT");
                 settings.setValue("localMangaPath", dir);
@@ -98,7 +99,8 @@ void SourceListView::onCustomContextMenuRequested(const QPoint &pos)
                 LocalSource* localSource = dynamic_cast<LocalSource*>(source);
                 if (localSource) {
                     localSource->setBaseDirectory(dir);
-                    QMessageBox::information(this, "Success", "Local manga path updated to:\n" + dir);
+                    QMessageBox::information(this, tr("Success"),
+                                             tr("Local manga path updated to:\n%1").arg(dir));
                 }
             }
         });
@@ -113,7 +115,7 @@ void SourceListView::setupUi()
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
 
-    QLabel *titleLabel = new QLabel("Sources", this);
+    QLabel *titleLabel = new QLabel(tr("Sources"), this);
     titleLabel->setFont(QFont("Inter", 16, QFont::Bold));
     titleLabel->setAlignment(Qt::AlignCenter);
     m_titleLabel = titleLabel;
