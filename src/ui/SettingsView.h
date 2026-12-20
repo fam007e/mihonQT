@@ -17,8 +17,15 @@ class SettingsView : public QWidget
 {
     Q_OBJECT
 public:
+    // A settings page. A category is named by what it is, never by the text
+    // its row shows: that text is translated, and a caller's name for it is not.
+    enum class Category {
+        Appearance, Library, Reader, Downloads, Tracking, Browse, DataStorage, Security, Advanced,
+        About
+    };
+
     explicit SettingsView(QWidget *parent = nullptr);
-    void selectCategory(const QString& categoryName);
+    void selectCategory(Category category);
 
 public slots:
     void updatePreferences();

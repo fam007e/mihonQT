@@ -11,7 +11,7 @@
 OnboardingDialog::OnboardingDialog(QWidget *parent)
     : QDialog(parent)
 {
-    setWindowTitle("Welcome to MihonQT");
+    setWindowTitle(tr("Welcome to MihonQT"));
     setModal(true);
     resize(560, 500);
     setMinimumSize(480, 440);
@@ -32,7 +32,7 @@ void OnboardingDialog::setupUi()
 
     // Top Header with Step indicator
     QHBoxLayout *topLayout = new QHBoxLayout();
-    m_stepIndicator = new QLabel("Step 1 of 4", this);
+    m_stepIndicator = new QLabel(tr("Step 1 of 4"), this);
     m_stepIndicator->setObjectName("onboardingStepIndicator");
     topLayout->addWidget(m_stepIndicator);
     topLayout->addStretch();
@@ -50,13 +50,13 @@ void OnboardingDialog::setupUi()
     QHBoxLayout *navLayout = new QHBoxLayout();
     navLayout->setSpacing(12);
 
-    m_backButton = new QPushButton("Back", this);
+    m_backButton = new QPushButton(tr("Back"), this);
     m_backButton->setObjectName("onboardingSecondaryBtn");
     m_backButton->setCursor(Qt::PointingHandCursor);
     m_backButton->setVisible(false);
     connect(m_backButton, &QPushButton::clicked, this, &OnboardingDialog::onBackClicked);
 
-    m_skipButton = new QPushButton("Skip", this);
+    m_skipButton = new QPushButton(tr("Skip"), this);
     m_skipButton->setObjectName("onboardingTextBtn");
     m_skipButton->setCursor(Qt::PointingHandCursor);
     connect(m_skipButton, &QPushButton::clicked, this, [this]() {
@@ -64,7 +64,7 @@ void OnboardingDialog::setupUi()
         accept();
     });
 
-    m_nextButton = new QPushButton("Next →", this);
+    m_nextButton = new QPushButton(tr("Next →"), this);
     m_nextButton->setObjectName("onboardingPrimaryBtn");
     m_nextButton->setCursor(Qt::PointingHandCursor);
     m_nextButton->setMinimumSize(120, 40);
@@ -94,12 +94,13 @@ QWidget *OnboardingDialog::createWelcomePage()
     logoLabel->setAlignment(Qt::AlignCenter);
     layout->addWidget(logoLabel);
 
-    QLabel *title = new QLabel("Welcome to MihonQT", this);
+    QLabel *title = new QLabel(tr("Welcome to MihonQT"), this);
     title->setObjectName("onboardingTitle");
     title->setAlignment(Qt::AlignCenter);
     layout->addWidget(title);
 
-    QLabel *subtitle = new QLabel("A native desktop manga reader built with C++ and Qt 6.", this);
+    QLabel *subtitle =
+        new QLabel(tr("A native desktop manga reader built with C++ and Qt 6."), this);
     subtitle->setObjectName("onboardingSubtitle");
     subtitle->setAlignment(Qt::AlignCenter);
     subtitle->setWordWrap(true);
@@ -132,9 +133,13 @@ QWidget *OnboardingDialog::createWelcomePage()
         layout->addLayout(row);
     };
 
-    addPillar("🛡️", "Privacy First", "100% local. Zero telemetry, zero analytics, no required accounts.");
-    addPillar("⚡", "High Performance", "Built with modern C++17, multi-threaded downloads, and hardware-accelerated rendering.");
-    addPillar("⌨️", "Keyboard Optimized", "Navigate seamlessly with arrow keys, WASD, and customizable reader hotkeys.");
+    addPillar("🛡️", tr("Privacy First"),
+              tr("100% local. Zero telemetry, zero analytics, no required accounts."));
+    addPillar("⚡", tr("High Performance"),
+              tr("Built with modern C++17, multi-threaded downloads, and hardware-accelerated "
+                 "rendering."));
+    addPillar("⌨️", tr("Keyboard Optimized"),
+              tr("Navigate seamlessly with arrow keys, WASD, and customizable reader hotkeys."));
 
     layout->addStretch();
     return page;
@@ -148,20 +153,21 @@ QWidget *OnboardingDialog::createStoragePage()
     layout->setSpacing(14);
     layout->setAlignment(Qt::AlignTop);
 
-    QLabel *title = new QLabel("Storage & Local Manga", this);
+    QLabel *title = new QLabel(tr("Storage & Local Manga"), this);
     title->setObjectName("onboardingTitle");
     layout->addWidget(title);
 
-    QLabel *desc = new QLabel(
-        "Choose the default folder where MihonQT discovers local manga (.cbz files, image folders) "
-        "and where downloaded chapters are saved for offline reading.", this);
+    QLabel *desc = new QLabel(tr("Choose the default folder where MihonQT discovers local manga "
+                                 "(.cbz files, image folders) "
+                                 "and where downloaded chapters are saved for offline reading."),
+                              this);
     desc->setObjectName("onboardingSubtitle");
     desc->setWordWrap(true);
     layout->addWidget(desc);
 
     layout->addSpacing(10);
 
-    QLabel *pathLabel = new QLabel("Local Manga Directory:", this);
+    QLabel *pathLabel = new QLabel(tr("Local Manga Directory:"), this);
     pathLabel->setStyleSheet("font-weight: bold; font-size: 13px;");
     layout->addWidget(pathLabel);
 
@@ -175,7 +181,7 @@ QWidget *OnboardingDialog::createStoragePage()
     m_localMangaPathEdit->setFixedHeight(36);
     m_localMangaPathEdit->setStyleSheet("padding: 0 10px; border-radius: 8px;");
 
-    QPushButton *browseBtn = new QPushButton("Browse...", this);
+    QPushButton *browseBtn = new QPushButton(tr("Browse..."), this);
     browseBtn->setFixedHeight(36);
     browseBtn->setCursor(Qt::PointingHandCursor);
     connect(browseBtn, &QPushButton::clicked, this, &OnboardingDialog::onBrowseLocalMangaClicked);
@@ -184,7 +190,8 @@ QWidget *OnboardingDialog::createStoragePage()
     pathRow->addWidget(browseBtn);
     layout->addLayout(pathRow);
 
-    QLabel *hintLabel = new QLabel("Tip: You can change this or add more locations anytime in Settings > Browse.", this);
+    QLabel *hintLabel = new QLabel(
+        tr("Tip: You can change this or add more locations anytime in Settings > Browse."), this);
     hintLabel->setStyleSheet("font-size: 11px; color: palette(mid); font-style: italic;");
     hintLabel->setWordWrap(true);
     layout->addWidget(hintLabel);
@@ -201,11 +208,13 @@ QWidget *OnboardingDialog::createAppearancePage()
     layout->setSpacing(14);
     layout->setAlignment(Qt::AlignTop);
 
-    QLabel *title = new QLabel("Appearance & Reader", this);
+    QLabel *title = new QLabel(tr("Appearance & Reader"), this);
     title->setObjectName("onboardingTitle");
     layout->addWidget(title);
 
-    QLabel *desc = new QLabel("Customize your reading environment. All settings can be adjusted later in Settings.", this);
+    QLabel *desc = new QLabel(
+        tr("Customize your reading environment. All settings can be adjusted later in Settings."),
+        this);
     desc->setObjectName("onboardingSubtitle");
     desc->setWordWrap(true);
     layout->addWidget(desc);
@@ -213,19 +222,19 @@ QWidget *OnboardingDialog::createAppearancePage()
     layout->addSpacing(10);
 
     // Theme selector
-    QLabel *themeLabel = new QLabel("Color Palette:", this);
+    QLabel *themeLabel = new QLabel(tr("Color Palette:"), this);
     themeLabel->setStyleSheet("font-weight: bold; font-size: 13px;");
     layout->addWidget(themeLabel);
 
     m_themeCombo = new QComboBox(this);
     m_themeCombo->setFixedHeight(36);
-    m_themeCombo->addItem("Mihon Default (Material 3)", (int)ThemeManager::MihonDefault);
-    m_themeCombo->addItem("Nord Dark", (int)ThemeManager::NordDark);
-    m_themeCombo->addItem("Nord Light", (int)ThemeManager::NordLight);
-    m_themeCombo->addItem("Catppuccin Mocha", (int)ThemeManager::CatppuccinMocha);
-    m_themeCombo->addItem("Catppuccin Frappe", (int)ThemeManager::CatppuccinFrappe);
-    m_themeCombo->addItem("Tokyo Night", (int)ThemeManager::TokyoNight);
-    m_themeCombo->addItem("Dracula", (int)ThemeManager::Dracula);
+    m_themeCombo->addItem(tr("Mihon Default (Material 3)"), (int)ThemeManager::MihonDefault);
+    m_themeCombo->addItem(tr("Nord Dark"), (int)ThemeManager::NordDark);
+    m_themeCombo->addItem(tr("Nord Light"), (int)ThemeManager::NordLight);
+    m_themeCombo->addItem(tr("Catppuccin Mocha"), (int)ThemeManager::CatppuccinMocha);
+    m_themeCombo->addItem(tr("Catppuccin Frappe"), (int)ThemeManager::CatppuccinFrappe);
+    m_themeCombo->addItem(tr("Tokyo Night"), (int)ThemeManager::TokyoNight);
+    m_themeCombo->addItem(tr("Dracula"), (int)ThemeManager::Dracula);
 
     ThemeManager::Theme currentTheme = ThemeManager::instance().currentTheme();
     int currentIdx = m_themeCombo->findData((int)currentTheme);
@@ -238,7 +247,7 @@ QWidget *OnboardingDialog::createAppearancePage()
     layout->addWidget(m_themeCombo);
 
     // AMOLED mode
-    m_amoledCheck = new QCheckBox("Pure Black (AMOLED) Background", this);
+    m_amoledCheck = new QCheckBox(tr("Pure Black (AMOLED) Background"), this);
     m_amoledCheck->setChecked(ThemeManager::instance().isAmoledMode());
     connect(m_amoledCheck, &QCheckBox::toggled, this, [](bool checked) {
         ThemeManager::instance().setAmoledMode(checked);
@@ -248,16 +257,16 @@ QWidget *OnboardingDialog::createAppearancePage()
     layout->addSpacing(10);
 
     // Default Reading Mode
-    QLabel *modeLabel = new QLabel("Default Reading Mode:", this);
+    QLabel *modeLabel = new QLabel(tr("Default Reading Mode:"), this);
     modeLabel->setStyleSheet("font-weight: bold; font-size: 13px;");
     layout->addWidget(modeLabel);
 
     m_readerModeCombo = new QComboBox(this);
     m_readerModeCombo->setFixedHeight(36);
-    m_readerModeCombo->addItem("Webtoon (Continuous Vertical)", 0);
-    m_readerModeCombo->addItem("Left to Right (Paged)", 1);
-    m_readerModeCombo->addItem("Right to Left (Manga Standard)", 2);
-    m_readerModeCombo->addItem("Double Page Spread", 3);
+    m_readerModeCombo->addItem(tr("Webtoon (Continuous Vertical)"), 0);
+    m_readerModeCombo->addItem(tr("Left to Right (Paged)"), 1);
+    m_readerModeCombo->addItem(tr("Right to Left (Manga Standard)"), 2);
+    m_readerModeCombo->addItem(tr("Double Page Spread"), 3);
 
     int savedMode = PreferenceManager::instance().value("reader/default_mode", 1).toInt();
     m_readerModeCombo->setCurrentIndex(savedMode);
@@ -275,34 +284,38 @@ QWidget *OnboardingDialog::createExtensionsPage()
     layout->setSpacing(14);
     layout->setAlignment(Qt::AlignTop);
 
-    QLabel *title = new QLabel("Online Sources & Extensions", this);
+    QLabel *title = new QLabel(tr("Online Sources & Extensions"), this);
     title->setObjectName("onboardingTitle");
     layout->addWidget(title);
 
-    QLabel *desc = new QLabel(
-        "MihonQT uses lightweight JavaScript extensions to browse and read manga from community sources. "
-        "Sources are sandboxed by default for security.", this);
+    QLabel *desc = new QLabel(tr("MihonQT uses lightweight JavaScript extensions to browse and "
+                                 "read manga from community sources. "
+                                 "Sources are sandboxed by default for security."),
+                              this);
     desc->setObjectName("onboardingSubtitle");
     desc->setWordWrap(true);
     layout->addWidget(desc);
 
     layout->addSpacing(10);
 
-    m_enableCommunityRepoCheck = new QCheckBox("Enable Official Community Extensions Repository", this);
+    m_enableCommunityRepoCheck =
+        new QCheckBox(tr("Enable Official Community Extensions Repository"), this);
     m_enableCommunityRepoCheck->setChecked(true);
     m_enableCommunityRepoCheck->setStyleSheet("font-weight: bold; font-size: 13px;");
     layout->addWidget(m_enableCommunityRepoCheck);
 
-    QLabel *repoDesc = new QLabel(
-        "Provides ready-to-install sources (WeebCentral, Toonily, ManhuaUS, HiperDex, Webtoons.com, MangaDex) "
-        "with automatic index fetching in More > Extensions.", this);
+    QLabel *repoDesc = new QLabel(tr("Provides ready-to-install sources (WeebCentral, Toonily, "
+                                     "ManhuaUS, HiperDex, Webtoons.com, MangaDex) "
+                                     "with automatic index fetching in More > Extensions."),
+                                  this);
     repoDesc->setStyleSheet("font-size: 12px; color: palette(mid); margin-left: 24px;");
     repoDesc->setWordWrap(true);
     layout->addWidget(repoDesc);
 
     layout->addSpacing(16);
 
-    QLabel *readyLabel = new QLabel("🎉 You're all set! Click \"Finish Setup\" to start reading.", this);
+    QLabel *readyLabel =
+        new QLabel(tr("🎉 You're all set! Click \"Finish Setup\" to start reading."), this);
     readyLabel->setStyleSheet("font-weight: bold; font-size: 13px;");
     readyLabel->setWordWrap(true);
     layout->addWidget(readyLabel);
@@ -314,7 +327,7 @@ QWidget *OnboardingDialog::createExtensionsPage()
 void OnboardingDialog::onBrowseLocalMangaClicked()
 {
     QString dir = QFileDialog::getExistingDirectory(
-        this, "Select Local Manga Directory", m_localMangaPathEdit->text(),
+        this, tr("Select Local Manga Directory"), m_localMangaPathEdit->text(),
         QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
     if (!dir.isEmpty()) {
         m_localMangaPathEdit->setText(dir);
@@ -327,10 +340,10 @@ void OnboardingDialog::onNextClicked()
     if (currentIndex < m_stack->count() - 1) {
         m_stack->setCurrentIndex(currentIndex + 1);
         m_backButton->setVisible(true);
-        m_stepIndicator->setText(QString("Step %1 of %2").arg(currentIndex + 2).arg(m_stack->count()));
+        m_stepIndicator->setText(tr("Step %1 of %2").arg(currentIndex + 2).arg(m_stack->count()));
 
         if (currentIndex + 1 == m_stack->count() - 1) {
-            m_nextButton->setText("Finish Setup 🎉");
+            m_nextButton->setText(tr("Finish Setup 🎉"));
         }
     } else {
         applySettings();
@@ -343,8 +356,8 @@ void OnboardingDialog::onBackClicked()
     int currentIndex = m_stack->currentIndex();
     if (currentIndex > 0) {
         m_stack->setCurrentIndex(currentIndex - 1);
-        m_stepIndicator->setText(QString("Step %1 of %2").arg(currentIndex).arg(m_stack->count()));
-        m_nextButton->setText("Next →");
+        m_stepIndicator->setText(tr("Step %1 of %2").arg(currentIndex).arg(m_stack->count()));
+        m_nextButton->setText(tr("Next →"));
         if (currentIndex - 1 == 0) {
             m_backButton->setVisible(false);
         }

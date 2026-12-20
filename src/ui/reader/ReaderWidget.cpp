@@ -343,7 +343,7 @@ void ReaderWidget::loadAndDisplayPages(const Chapter& chapter, bool startAtEnd)
 
     if (pageUrls.isEmpty()) {
         qDebug() << "ReaderWidget: No image files found for chapter:" << chapter.name() << "URL:" << chapter.url();
-        QLabel* errorLabel = new QLabel("No pages found for this chapter.", m_contentWidget);
+        QLabel* errorLabel = new QLabel(tr("No pages found for this chapter."), m_contentWidget);
         errorLabel->setAlignment(Qt::AlignCenter);
         m_contentLayout->addWidget(errorLabel);
         return;
@@ -444,7 +444,7 @@ void ReaderWidget::loadOnlineChapter(const Chapter& chapter, bool startAtEnd)
 
     if (pages.isEmpty()) {
          qDebug() << "ReaderWidget: No pages found from source.";
-         QLabel* label = new QLabel("No pages returned from source.", m_contentWidget);
+         QLabel* label = new QLabel(tr("No pages returned from source."), m_contentWidget);
          m_contentLayout->addWidget(label);
          return;
     }
@@ -915,9 +915,9 @@ void ReaderWidget::nextPage()
 
                 QString text;
                 if (hasNextChapter()) {
-                    text = "Finished Chapter\nClick again for next chapter";
+                    text = tr("Finished Chapter\nClick again for next chapter");
                 } else {
-                    text = "End of Series\nNo more chapters";
+                    text = tr("End of Series\nNo more chapters");
                 }
 
                 p.drawText(transition.rect(), Qt::AlignCenter, text);
@@ -968,9 +968,9 @@ void ReaderWidget::previousPage()
 
                  QString text;
                  if (hasPreviousChapter()) {
-                     text = "Start of Chapter\nClick again for previous chapter";
+                     text = tr("Start of Chapter\nClick again for previous chapter");
                  } else {
-                     text = "First Chapter\nNo previous chapter";
+                     text = tr("First Chapter\nNo previous chapter");
                  }
 
                  p.drawText(transition.rect(), Qt::AlignCenter, text);
@@ -1043,8 +1043,11 @@ void ReaderWidget::updateView()
 
     if (pixmap.isNull()) {
         if (!m_loadedPages.isEmpty()) {
-            m_pagedLabel->setText(QString("Loading page %1 / %2...").arg(m_currentPageIndex + 1).arg(m_loadedPages.size()));
-            m_pagedLabel->setStyleSheet("color: #888888; font-size: 16px; background-color: black;");
+            m_pagedLabel->setText(tr("Loading page %1 / %2...")
+                                      .arg(m_currentPageIndex + 1)
+                                      .arg(m_loadedPages.size()));
+            m_pagedLabel->setStyleSheet(
+                "color: #888888; font-size: 16px; background-color: black;");
         }
         return;
     }

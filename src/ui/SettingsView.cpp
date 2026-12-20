@@ -63,20 +63,20 @@ void SettingsView::setupUi() {
   QSplitter *splitter = new QSplitter(Qt::Horizontal, this);
   m_mainLayout->addWidget(splitter);
 
-  // Left Sidebar (Categories)
+  // Left Sidebar (Categories): the rows in the order of Category.
   m_categoryList = new QListWidget(this);
   m_categoryList->setFixedWidth(200);
   UiUtils::applyListWidgetStyle(m_categoryList);
-  m_categoryList->addItem("Appearance");
-  m_categoryList->addItem("Library");
-  m_categoryList->addItem("Reader");
-  m_categoryList->addItem("Downloads");
-  m_categoryList->addItem("Tracking");
-  m_categoryList->addItem("Browse");
-  m_categoryList->addItem("Data & Storage");
-  m_categoryList->addItem("Security");
-  m_categoryList->addItem("Advanced");
-  m_categoryList->addItem("About");
+  m_categoryList->addItem(tr("Appearance"));
+  m_categoryList->addItem(tr("Library"));
+  m_categoryList->addItem(tr("Reader"));
+  m_categoryList->addItem(tr("Downloads"));
+  m_categoryList->addItem(tr("Tracking"));
+  m_categoryList->addItem(tr("Browse"));
+  m_categoryList->addItem(tr("Data & Storage"));
+  m_categoryList->addItem(tr("Security"));
+  m_categoryList->addItem(tr("Advanced"));
+  m_categoryList->addItem(tr("About"));
 
   splitter->addWidget(m_categoryList);
 
@@ -106,13 +106,10 @@ void SettingsView::setupUi() {
   setFocusPolicy(Qt::StrongFocus);
 }
 
-void SettingsView::selectCategory(const QString &categoryName) {
-  for (int i = 0; i < m_categoryList->count(); ++i) {
-    if (m_categoryList->item(i)->text() == categoryName) {
-      m_categoryList->setCurrentRow(i);
-      break;
-    }
-  }
+void SettingsView::selectCategory(Category category) {
+  // Not looked up by the text of the row, which is in the user's language;
+  // the row is the category.
+  m_categoryList->setCurrentRow(int(category));
 }
 
 void SettingsView::updatePreferences() {
@@ -227,19 +224,19 @@ void SettingsView::createAppearancePage() {
   layout->setAlignment(Qt::AlignTop);
 
   // Theme Group
-  QGroupBox *themeGroup = new QGroupBox("Theme", this);
+  QGroupBox *themeGroup = new QGroupBox(tr("Theme"), this);
   QVBoxLayout *themeLayout = new QVBoxLayout(themeGroup);
 
-  QLabel *themeLabel = new QLabel("Application Theme:", this);
+  QLabel *themeLabel = new QLabel(tr("Application Theme:"), this);
   m_themeComboBox = new QComboBox(this);
   // Data carries the ThemeManager::Theme enum value (do NOT rely on index order)
-  m_themeComboBox->addItem("Mihon Default", (int)ThemeManager::MihonDefault);
-  m_themeComboBox->addItem("Nord Dark", (int)ThemeManager::NordDark);
-  m_themeComboBox->addItem("Nord Light", (int)ThemeManager::NordLight);
-  m_themeComboBox->addItem("Catppuccin Mocha", (int)ThemeManager::CatppuccinMocha);
-  m_themeComboBox->addItem("Catppuccin Frappe", (int)ThemeManager::CatppuccinFrappe);
-  m_themeComboBox->addItem("Tokyo Night", (int)ThemeManager::TokyoNight);
-  m_themeComboBox->addItem("Dracula", (int)ThemeManager::Dracula);
+  m_themeComboBox->addItem(tr("Mihon Default"), (int)ThemeManager::MihonDefault);
+  m_themeComboBox->addItem(tr("Nord Dark"), (int)ThemeManager::NordDark);
+  m_themeComboBox->addItem(tr("Nord Light"), (int)ThemeManager::NordLight);
+  m_themeComboBox->addItem(tr("Catppuccin Mocha"), (int)ThemeManager::CatppuccinMocha);
+  m_themeComboBox->addItem(tr("Catppuccin Frappe"), (int)ThemeManager::CatppuccinFrappe);
+  m_themeComboBox->addItem(tr("Tokyo Night"), (int)ThemeManager::TokyoNight);
+  m_themeComboBox->addItem(tr("Dracula"), (int)ThemeManager::Dracula);
 
   // Set current theme by stored data, not positional index
   ThemeManager::Theme current = ThemeManager::instance().currentTheme();
@@ -248,7 +245,7 @@ void SettingsView::createAppearancePage() {
   connect(m_themeComboBox, QOverload<int>::of(&QComboBox::currentIndexChanged),
           this, &SettingsView::onThemeChanged);
 
-  m_pureBlackCheckBox = new QCheckBox("Pure Black (AMOLED)", this);
+  m_pureBlackCheckBox = new QCheckBox(tr("Pure Black (AMOLED)"), this);
   m_pureBlackCheckBox->setChecked(ThemeManager::instance().isAmoledMode());
   connect(m_pureBlackCheckBox, &QCheckBox::toggled, [](bool checked) {
     ThemeManager::instance().setAmoledMode(checked);
@@ -257,15 +254,15 @@ void SettingsView::createAppearancePage() {
   // Widget style: Material (default), the desktop's own style, or any
   // installed QStyle (Breeze, Oxygen, Kvantum, Fusion, ...). Listed from
   // QStyleFactory so only styles that are actually installed appear.
-  QLabel *styleLabel = new QLabel("Widget Style:", this);
+  QLabel *styleLabel = new QLabel(tr("Widget Style:"), this);
   m_styleComboBox = new QComboBox(this);
-  m_styleComboBox->addItem("Material (app theme)", QString());
-  m_styleComboBox->addItem("System default", ThemeManager::SystemStyleKey);
+  m_styleComboBox->addItem(tr("Material (app theme)"), QString());
+  m_styleComboBox->addItem(tr("System default"), ThemeManager::SystemStyleKey);
   for (const QString &key : ThemeManager::availableNativeStyles())
     m_styleComboBox->addItem(key, key);
   QLabel *styleHint = new QLabel(
-      "Native styles replace the Material look. The app theme and Pure Black "
-      "do not apply while one is selected.", this);
+      tr("Native styles replace the Material look. The app theme and Pure Black "
+      "do not apply while one is selected."), this);
   styleHint->setWordWrap(true);
   syncStyleControls();
   connect(m_styleComboBox, QOverload<int>::of(&QComboBox::currentIndexChanged),
@@ -283,15 +280,15 @@ void SettingsView::createAppearancePage() {
   layout->addWidget(themeGroup);
 
   // Display Group
-  QGroupBox *displayGroup = new QGroupBox("Display", this);
+  QGroupBox *displayGroup = new QGroupBox(tr("Display"), this);
   QVBoxLayout *displayLayout = new QVBoxLayout(displayGroup);
 
-  QLabel *dateLabel = new QLabel("Date Format:", this);
+  QLabel *dateLabel = new QLabel(tr("Date Format:"), this);
   m_dateFormatComboBox = new QComboBox(this);
-  m_dateFormatComboBox->addItem("MMM d, hh:mm AP", "MMM d, hh:mm AP");
-  m_dateFormatComboBox->addItem("MM/dd/yy hh:mm AP", "MM/dd/yy hh:mm AP");
-  m_dateFormatComboBox->addItem("dd/MM/yy hh:mm AP", "dd/MM/yy hh:mm AP");
-  m_dateFormatComboBox->addItem("yyyy-MM-dd hh:mm", "yyyy-MM-dd hh:mm");
+  m_dateFormatComboBox->addItem(tr("MMM d, hh:mm AP"), "MMM d, hh:mm AP");
+  m_dateFormatComboBox->addItem(tr("MM/dd/yy hh:mm AP"), "MM/dd/yy hh:mm AP");
+  m_dateFormatComboBox->addItem(tr("dd/MM/yy hh:mm AP"), "dd/MM/yy hh:mm AP");
+  m_dateFormatComboBox->addItem(tr("yyyy-MM-dd hh:mm"), "yyyy-MM-dd hh:mm");
   const int dateIdx = m_dateFormatComboBox->findData(
       PreferenceManager::instance().value("display/dateFormat", "MMM d, hh:mm AP").toString());
   m_dateFormatComboBox->setCurrentIndex(dateIdx < 0 ? 0 : dateIdx);
@@ -301,7 +298,7 @@ void SettingsView::createAppearancePage() {
                 "display/dateFormat", m_dateFormatComboBox->itemData(index).toString());
           });
 
-  m_relativeTimeCheckBox = new QCheckBox("Relative Time", this);
+  m_relativeTimeCheckBox = new QCheckBox(tr("Relative Time"), this);
   m_relativeTimeCheckBox->setChecked(
       PreferenceManager::instance().value("display/relativeTime", true).toBool());
   connect(m_relativeTimeCheckBox, &QCheckBox::toggled, this, [](bool on) {
@@ -322,17 +319,17 @@ void SettingsView::createLibraryPage() {
   layout->setAlignment(Qt::AlignTop);
 
   // Global Update Group
-  QGroupBox *updateGroup = new QGroupBox("Global Update", this);
+  QGroupBox *updateGroup = new QGroupBox(tr("Global Update"), this);
   QVBoxLayout *updateLayout = new QVBoxLayout(updateGroup);
 
-  QLabel *intervalLabel = new QLabel("Automatic Update Interval:", this);
+  QLabel *intervalLabel = new QLabel(tr("Automatic Update Interval:"), this);
   m_updateIntervalComboBox = new QComboBox(this);
-  m_updateIntervalComboBox->addItem("Manual", 0);
-  m_updateIntervalComboBox->addItem("Every 12 hours", 12);
-  m_updateIntervalComboBox->addItem("Every 24 hours", 24);
-  m_updateIntervalComboBox->addItem("Every 48 hours", 48);
-  m_updateIntervalComboBox->addItem("Every 72 hours", 72);
-  m_updateIntervalComboBox->addItem("Weekly", 168);
+  m_updateIntervalComboBox->addItem(tr("Manual"), 0);
+  m_updateIntervalComboBox->addItem(tr("Every 12 hours"), 12);
+  m_updateIntervalComboBox->addItem(tr("Every 24 hours"), 24);
+  m_updateIntervalComboBox->addItem(tr("Every 48 hours"), 48);
+  m_updateIntervalComboBox->addItem(tr("Every 72 hours"), 72);
+  m_updateIntervalComboBox->addItem(tr("Weekly"), 168);
 
   // Load saved value
   int savedInterval =
@@ -349,7 +346,7 @@ void SettingsView::createLibraryPage() {
                                                    value);
           });
 
-  m_autoUpdateMetadataCheckBox = new QCheckBox("Refresh Metadata", this);
+  m_autoUpdateMetadataCheckBox = new QCheckBox(tr("Refresh Metadata"), this);
   m_autoUpdateMetadataCheckBox->setChecked(
       PreferenceManager::instance()
           .value("library/auto_update_metadata", false)
@@ -365,10 +362,10 @@ void SettingsView::createLibraryPage() {
   layout->addWidget(updateGroup);
 
   // Categories Group
-  QGroupBox *categoryGroup = new QGroupBox("Categories", this);
+  QGroupBox *categoryGroup = new QGroupBox(tr("Categories"), this);
   QVBoxLayout *categoryLayout = new QVBoxLayout(categoryGroup);
 
-  m_editCategoriesButton = new QPushButton("Edit Categories", this);
+  m_editCategoriesButton = new QPushButton(tr("Edit Categories"), this);
   connect(m_editCategoriesButton, &QPushButton::clicked, this,
           &SettingsView::onEditCategoriesClicked);
 
@@ -376,15 +373,15 @@ void SettingsView::createLibraryPage() {
   layout->addWidget(categoryGroup);
 
   // Behavior Group
-  QGroupBox *behaviorGroup = new QGroupBox("Behavior", this);
+  QGroupBox *behaviorGroup = new QGroupBox(tr("Behavior"), this);
   QVBoxLayout *behaviorLayout = new QVBoxLayout(behaviorGroup);
 
-  QLabel *startActionLabel = new QLabel("Swipe Right Action:", this);
+  QLabel *startActionLabel = new QLabel(tr("Swipe Right Action:"), this);
   m_swipeStartActionComboBox = new QComboBox(this);
-  m_swipeStartActionComboBox->addItem("Disabled", "disabled");
-  m_swipeStartActionComboBox->addItem("Toggle Bookmark", "bookmark");
-  m_swipeStartActionComboBox->addItem("Toggle Read", "read");
-  m_swipeStartActionComboBox->addItem("Download", "download");
+  m_swipeStartActionComboBox->addItem(tr("Disabled"), "disabled");
+  m_swipeStartActionComboBox->addItem(tr("Toggle Bookmark"), "bookmark");
+  m_swipeStartActionComboBox->addItem(tr("Toggle Read"), "read");
+  m_swipeStartActionComboBox->addItem(tr("Download"), "download");
 
   QString savedStartAction =
       PreferenceManager::instance()
@@ -403,12 +400,12 @@ void SettingsView::createLibraryPage() {
                                                    value);
           });
 
-  QLabel *endActionLabel = new QLabel("Swipe Left Action:", this);
+  QLabel *endActionLabel = new QLabel(tr("Swipe Left Action:"), this);
   m_swipeEndActionComboBox = new QComboBox(this);
-  m_swipeEndActionComboBox->addItem("Disabled", "disabled");
-  m_swipeEndActionComboBox->addItem("Toggle Bookmark", "bookmark");
-  m_swipeEndActionComboBox->addItem("Toggle Read", "read");
-  m_swipeEndActionComboBox->addItem("Download", "download");
+  m_swipeEndActionComboBox->addItem(tr("Disabled"), "disabled");
+  m_swipeEndActionComboBox->addItem(tr("Toggle Bookmark"), "bookmark");
+  m_swipeEndActionComboBox->addItem(tr("Toggle Read"), "read");
+  m_swipeEndActionComboBox->addItem(tr("Download"), "download");
 
   QString savedEndAction = PreferenceManager::instance()
                                .value("library/swipe_end_action", "disabled")
@@ -441,15 +438,15 @@ void SettingsView::createReaderPage() {
   layout->setAlignment(Qt::AlignTop);
 
   // Reading Mode Group
-  QGroupBox *modeGroup = new QGroupBox("Reading Mode", this);
+  QGroupBox *modeGroup = new QGroupBox(tr("Reading Mode"), this);
   QVBoxLayout *modeLayout = new QVBoxLayout(modeGroup);
 
-  QLabel *modeLabel = new QLabel("Default Reading Mode:", this);
+  QLabel *modeLabel = new QLabel(tr("Default Reading Mode:"), this);
   m_readingModeComboBox = new QComboBox(this);
-  m_readingModeComboBox->addItem("Webtoon", 0);
-  m_readingModeComboBox->addItem("Left to Right", 1);
-  m_readingModeComboBox->addItem("Right to Left", 2);
-  m_readingModeComboBox->addItem("Double Page Spread", 3);
+  m_readingModeComboBox->addItem(tr("Webtoon"), 0);
+  m_readingModeComboBox->addItem(tr("Left to Right"), 1);
+  m_readingModeComboBox->addItem(tr("Right to Left"), 2);
+  m_readingModeComboBox->addItem(tr("Double Page Spread"), 3);
 
   int savedMode =
       PreferenceManager::instance().value("reader/default_mode", 0).toInt();
@@ -475,7 +472,7 @@ void SettingsView::createReaderPage() {
   modeLayout->addWidget(modeLabel);
   modeLayout->addWidget(m_readingModeComboBox);
 
-  m_firstPageCoverCheckBox = new QCheckBox("Double Page: First page is cover", this);
+  m_firstPageCoverCheckBox = new QCheckBox(tr("Double Page: First page is cover"), this);
   m_firstPageCoverCheckBox->setChecked(PreferenceManager::instance()
                                          .value("reader/double_page_cover", true)
                                          .toBool());
@@ -484,7 +481,7 @@ void SettingsView::createReaderPage() {
   });
   modeLayout->addWidget(m_firstPageCoverCheckBox);
 
-  m_autoWideDetectCheckBox = new QCheckBox("Double Page: Don't pair wide pages", this);
+  m_autoWideDetectCheckBox = new QCheckBox(tr("Double Page: Don't pair wide pages"), this);
   m_autoWideDetectCheckBox->setChecked(PreferenceManager::instance()
                                          .value("reader/double_page_auto_wide", true)
                                          .toBool());
@@ -496,17 +493,17 @@ void SettingsView::createReaderPage() {
   layout->addWidget(modeGroup);
 
   // Display Group
-  QGroupBox *displayGroup = new QGroupBox("Display", this);
+  QGroupBox *displayGroup = new QGroupBox(tr("Display"), this);
   QVBoxLayout *displayLayout = new QVBoxLayout(displayGroup);
 
-  m_fullscreenCheckBox = new QCheckBox("Fullscreen", this);
+  m_fullscreenCheckBox = new QCheckBox(tr("Fullscreen"), this);
   m_fullscreenCheckBox->setChecked(
       PreferenceManager::instance().value("reader/fullscreen", false).toBool());
   connect(m_fullscreenCheckBox, &QCheckBox::toggled, [](bool checked) {
     PreferenceManager::instance().setValue("reader/fullscreen", checked);
   });
 
-  m_keepScreenOnCheckBox = new QCheckBox("Keep Screen On", this);
+  m_keepScreenOnCheckBox = new QCheckBox(tr("Keep Screen On"), this);
   m_keepScreenOnCheckBox->setChecked(PreferenceManager::instance()
                                          .value("reader/keep_screen_on", false)
                                          .toBool());
@@ -514,7 +511,7 @@ void SettingsView::createReaderPage() {
     PreferenceManager::instance().setValue("reader/keep_screen_on", checked);
   });
 
-  m_showPageNumberCheckBox = new QCheckBox("Show Page Number", this);
+  m_showPageNumberCheckBox = new QCheckBox(tr("Show Page Number"), this);
   m_showPageNumberCheckBox->setChecked(
       PreferenceManager::instance()
           .value("reader/show_page_number", true)
@@ -529,10 +526,10 @@ void SettingsView::createReaderPage() {
   layout->addWidget(displayGroup);
 
   // Reading Group
-  QGroupBox *readingGroup = new QGroupBox("Reading", this);
+  QGroupBox *readingGroup = new QGroupBox(tr("Reading"), this);
   QVBoxLayout *readingLayout = new QVBoxLayout(readingGroup);
 
-  m_pageTransitionsCheckBox = new QCheckBox("Page Transitions", this);
+  m_pageTransitionsCheckBox = new QCheckBox(tr("Page Transitions"), this);
   m_pageTransitionsCheckBox->setChecked(
       PreferenceManager::instance()
           .value("reader/page_transitions", true)
@@ -541,11 +538,11 @@ void SettingsView::createReaderPage() {
     PreferenceManager::instance().setValue("reader/page_transitions", checked);
   });
 
-  QLabel *speedLabel = new QLabel("Double Tap Animation Speed:", this);
+  QLabel *speedLabel = new QLabel(tr("Double Tap Animation Speed:"), this);
   m_doubleTapAnimSpeedComboBox = new QComboBox(this);
-  m_doubleTapAnimSpeedComboBox->addItem("No Animation", 1);
-  m_doubleTapAnimSpeedComboBox->addItem("Normal", 500);
-  m_doubleTapAnimSpeedComboBox->addItem("Fast", 250);
+  m_doubleTapAnimSpeedComboBox->addItem(tr("No Animation"), 1);
+  m_doubleTapAnimSpeedComboBox->addItem(tr("Normal"), 500);
+  m_doubleTapAnimSpeedComboBox->addItem(tr("Fast"), 250);
 
   int savedSpeed = PreferenceManager::instance()
                        .value("reader/double_tap_speed", 500)
@@ -568,17 +565,17 @@ void SettingsView::createReaderPage() {
   layout->addWidget(readingGroup);
 
   // Paged Mode Group
-  QGroupBox *pagedGroup = new QGroupBox("Paged Mode", this);
+  QGroupBox *pagedGroup = new QGroupBox(tr("Paged Mode"), this);
   QVBoxLayout *pagedLayout = new QVBoxLayout(pagedGroup);
 
-  QLabel *scaleLabel = new QLabel("Scale Type:", this);
+  QLabel *scaleLabel = new QLabel(tr("Scale Type:"), this);
   m_scaleTypeComboBox = new QComboBox(this);
-  m_scaleTypeComboBox->addItem("Fit Screen", 1);
-  m_scaleTypeComboBox->addItem("Stretch", 2);
-  m_scaleTypeComboBox->addItem("Fit Width", 3);
-  m_scaleTypeComboBox->addItem("Fit Height", 4);
-  m_scaleTypeComboBox->addItem("Original Size", 5);
-  m_scaleTypeComboBox->addItem("Smart Fit", 6);
+  m_scaleTypeComboBox->addItem(tr("Fit Screen"), 1);
+  m_scaleTypeComboBox->addItem(tr("Stretch"), 2);
+  m_scaleTypeComboBox->addItem(tr("Fit Width"), 3);
+  m_scaleTypeComboBox->addItem(tr("Fit Height"), 4);
+  m_scaleTypeComboBox->addItem(tr("Original Size"), 5);
+  m_scaleTypeComboBox->addItem(tr("Smart Fit"), 6);
 
   int savedScale =
       PreferenceManager::instance().value("reader/scale_type", 1).toInt();
@@ -593,12 +590,12 @@ void SettingsView::createReaderPage() {
             PreferenceManager::instance().setValue("reader/scale_type", value);
           });
 
-  QLabel *zoomLabel = new QLabel("Zoom Start:", this);
+  QLabel *zoomLabel = new QLabel(tr("Zoom Start:"), this);
   m_zoomStartComboBox = new QComboBox(this);
-  m_zoomStartComboBox->addItem("Automatic", 1);
-  m_zoomStartComboBox->addItem("Left", 2);
-  m_zoomStartComboBox->addItem("Right", 3);
-  m_zoomStartComboBox->addItem("Center", 4);
+  m_zoomStartComboBox->addItem(tr("Automatic"), 1);
+  m_zoomStartComboBox->addItem(tr("Left"), 2);
+  m_zoomStartComboBox->addItem(tr("Right"), 3);
+  m_zoomStartComboBox->addItem(tr("Center"), 4);
 
   int savedZoom =
       PreferenceManager::instance().value("reader/zoom_start", 1).toInt();
@@ -613,7 +610,7 @@ void SettingsView::createReaderPage() {
             PreferenceManager::instance().setValue("reader/zoom_start", value);
           });
 
-  m_cropBordersCheckBox = new QCheckBox("Crop Borders", this);
+  m_cropBordersCheckBox = new QCheckBox(tr("Crop Borders"), this);
   m_cropBordersCheckBox->setChecked(PreferenceManager::instance()
                                         .value("reader/crop_borders", false)
                                         .toBool());
@@ -629,17 +626,17 @@ void SettingsView::createReaderPage() {
   layout->addWidget(pagedGroup);
 
   // Webtoon Mode Group
-  QGroupBox *webtoonGroup = new QGroupBox("Webtoon Mode", this);
+  QGroupBox *webtoonGroup = new QGroupBox(tr("Webtoon Mode"), this);
   QVBoxLayout *webtoonLayout = new QVBoxLayout(webtoonGroup);
 
-  QLabel *paddingLabel = new QLabel("Side Padding:", this);
+  QLabel *paddingLabel = new QLabel(tr("Side Padding:"), this);
   m_webtoonSidePaddingComboBox = new QComboBox(this);
-  m_webtoonSidePaddingComboBox->addItem("0%", 0);
-  m_webtoonSidePaddingComboBox->addItem("5%", 5);
-  m_webtoonSidePaddingComboBox->addItem("10%", 10);
-  m_webtoonSidePaddingComboBox->addItem("15%", 15);
-  m_webtoonSidePaddingComboBox->addItem("20%", 20);
-  m_webtoonSidePaddingComboBox->addItem("25%", 25);
+  m_webtoonSidePaddingComboBox->addItem(tr("0%"), 0);
+  m_webtoonSidePaddingComboBox->addItem(tr("5%"), 5);
+  m_webtoonSidePaddingComboBox->addItem(tr("10%"), 10);
+  m_webtoonSidePaddingComboBox->addItem(tr("15%"), 15);
+  m_webtoonSidePaddingComboBox->addItem(tr("20%"), 20);
+  m_webtoonSidePaddingComboBox->addItem(tr("25%"), 25);
 
   int savedPadding =
       PreferenceManager::instance().value("reader/webtoon_padding", 0).toInt();
@@ -667,10 +664,10 @@ void SettingsView::createDownloadsPage() {
   QVBoxLayout *layout = new QVBoxLayout(page);
   layout->setAlignment(Qt::AlignTop);
 
-  QGroupBox *downloadGroup = new QGroupBox("Downloads", this);
+  QGroupBox *downloadGroup = new QGroupBox(tr("Downloads"), this);
   QVBoxLayout *downloadLayout = new QVBoxLayout(downloadGroup);
 
-  m_downloadNewChaptersCheckBox = new QCheckBox("Download new chapters", this);
+  m_downloadNewChaptersCheckBox = new QCheckBox(tr("Download new chapters"), this);
   m_downloadNewChaptersCheckBox->setChecked(
       PreferenceManager::instance()
           .value("downloads/download_new", false)
@@ -680,7 +677,7 @@ void SettingsView::createDownloadsPage() {
   });
 
   m_deleteRemovedChaptersCheckBox =
-      new QCheckBox("Delete chapters after reading", this);
+      new QCheckBox(tr("Delete chapters after reading"), this);
   m_deleteRemovedChaptersCheckBox->setChecked(
       PreferenceManager::instance()
           .value("downloads/delete_removed", false)
@@ -703,12 +700,12 @@ void SettingsView::createTrackingPage() {
   QVBoxLayout *layout = new QVBoxLayout(page);
   layout->setAlignment(Qt::AlignTop);
 
-  QGroupBox *trackingGroup = new QGroupBox("Tracking Services", this);
+  QGroupBox *trackingGroup = new QGroupBox(tr("Tracking Services"), this);
   QVBoxLayout *trackingLayout = new QVBoxLayout(trackingGroup);
   trackingLayout->setSpacing(10);
 
   m_autoUpdateTrackersCheckBox =
-      new QCheckBox("Automatically update trackers when reading", this);
+      new QCheckBox(tr("Automatically update trackers when reading"), this);
   m_autoUpdateTrackersCheckBox->setChecked(
       PreferenceManager::instance()
           .value("tracking/auto_update", true)
@@ -722,94 +719,101 @@ void SettingsView::createTrackingPage() {
     m_loginAnilistButton->setIcon(QIcon(":/icons/anilist.svg"));
     m_loginAnilistButton->setIconSize(QSize(20, 20));
     if (AniListTracker::instance().isLoggedIn()) {
-      m_loginAnilistButton->setText("  AniList: Logged In (Click to Logout)");
+      m_loginAnilistButton->setText(tr("  AniList: Logged In (Click to Logout)"));
     } else {
-      m_loginAnilistButton->setText("  Login to AniList");
+      m_loginAnilistButton->setText(tr("  Login to AniList"));
     }
 
     m_loginMalButton->setIcon(QIcon(":/icons/myanimelist.svg"));
     m_loginMalButton->setIconSize(QSize(20, 20));
     if (MyAnimeListTracker::instance().isLoggedIn()) {
-      m_loginMalButton->setText("  MyAnimeList: Logged In (Click to Logout)");
+      m_loginMalButton->setText(tr("  MyAnimeList: Logged In (Click to Logout)"));
     } else {
-      m_loginMalButton->setText("  Login to MyAnimeList");
+      m_loginMalButton->setText(tr("  Login to MyAnimeList"));
     }
 
     m_loginMangaUpdatesButton->setIcon(QIcon(":/icons/mangaupdates.svg"));
     m_loginMangaUpdatesButton->setIconSize(QSize(20, 20));
     if (MangaUpdatesTracker::instance().isLoggedIn()) {
-      m_loginMangaUpdatesButton->setText("  MangaUpdates: Logged In (Click to Logout)");
+      m_loginMangaUpdatesButton->setText(tr("  MangaUpdates: Logged In (Click to Logout)"));
     } else {
-      m_loginMangaUpdatesButton->setText("  Login to MangaUpdates");
+      m_loginMangaUpdatesButton->setText(tr("  Login to MangaUpdates"));
     }
   };
 
   m_loginAnilistButton = new QPushButton(this);
   connect(m_loginAnilistButton, &QPushButton::clicked, this, [this, updateTrackerButtons]() {
-    if (AniListTracker::instance().isLoggedIn()) {
-      if (QMessageBox::question(this, "Logout", "Log out from AniList?") == QMessageBox::Yes) {
-        AniListTracker::instance().logout();
-        updateTrackerButtons();
+      if (AniListTracker::instance().isLoggedIn()) {
+          if (QMessageBox::question(this, tr("Logout"), tr("Log out from AniList?")) ==
+              QMessageBox::Yes) {
+              AniListTracker::instance().logout();
+              updateTrackerButtons();
+          }
+      } else {
+          QDesktopServices::openUrl(AniListTracker::instance().authUrl());
+          bool ok;
+          QString token = QInputDialog::getText(
+              this, tr("AniList Login"),
+              tr("After authorizing, paste the access_token parameter from the URL:"),
+              QLineEdit::Normal, "", &ok);
+          if (ok && !token.trimmed().isEmpty()) {
+              AniListTracker::instance().login(token.trimmed());
+          }
       }
-    } else {
-      QDesktopServices::openUrl(AniListTracker::instance().authUrl());
-      bool ok;
-      QString token = QInputDialog::getText(this, "AniList Login",
-          "After authorizing, paste the access_token parameter from the URL:",
-          QLineEdit::Normal, "", &ok);
-      if (ok && !token.trimmed().isEmpty()) {
-        AniListTracker::instance().login(token.trimmed());
-      }
-    }
   });
 
   m_loginMalButton = new QPushButton(this);
   connect(m_loginMalButton, &QPushButton::clicked, this, [this, updateTrackerButtons]() {
-    if (MyAnimeListTracker::instance().isLoggedIn()) {
-      if (QMessageBox::question(this, "Logout", "Log out from MyAnimeList?") == QMessageBox::Yes) {
-        MyAnimeListTracker::instance().logout();
-        updateTrackerButtons();
+      if (MyAnimeListTracker::instance().isLoggedIn()) {
+          if (QMessageBox::question(this, tr("Logout"), tr("Log out from MyAnimeList?")) ==
+              QMessageBox::Yes) {
+              MyAnimeListTracker::instance().logout();
+              updateTrackerButtons();
+          }
+      } else {
+          QDesktopServices::openUrl(MyAnimeListTracker::instance().authUrl());
+          bool ok;
+          QString code =
+              QInputDialog::getText(this, tr("MyAnimeList Login"),
+                                    tr("After approving on MyAnimeList, paste the authorization "
+                                       "code (or the full redirected URL) from the address bar:"),
+                                    QLineEdit::Normal, "", &ok);
+          if (ok && !code.trimmed().isEmpty()) {
+              MyAnimeListTracker::instance().login(code.trimmed());
+          }
       }
-    } else {
-      QDesktopServices::openUrl(MyAnimeListTracker::instance().authUrl());
-      bool ok;
-      QString code = QInputDialog::getText(this, "MyAnimeList Login",
-          "After approving on MyAnimeList, paste the authorization code (or the full redirected URL) from the address bar:",
-          QLineEdit::Normal, "", &ok);
-      if (ok && !code.trimmed().isEmpty()) {
-        MyAnimeListTracker::instance().login(code.trimmed());
-      }
-    }
   });
 
   m_loginMangaUpdatesButton = new QPushButton(this);
   connect(m_loginMangaUpdatesButton, &QPushButton::clicked, this, [this, updateTrackerButtons]() {
-    if (MangaUpdatesTracker::instance().isLoggedIn()) {
-      if (QMessageBox::question(this, "Logout", "Log out from MangaUpdates?") == QMessageBox::Yes) {
-        MangaUpdatesTracker::instance().logout();
-        updateTrackerButtons();
+      if (MangaUpdatesTracker::instance().isLoggedIn()) {
+          if (QMessageBox::question(this, tr("Logout"), tr("Log out from MangaUpdates?")) ==
+              QMessageBox::Yes) {
+              MangaUpdatesTracker::instance().logout();
+              updateTrackerButtons();
+          }
+      } else {
+          QDialog dialog(this);
+          dialog.setWindowTitle(tr("Login to MangaUpdates"));
+          QFormLayout form(&dialog);
+          QLineEdit userEdit(&dialog);
+          QLineEdit passEdit(&dialog);
+          passEdit.setEchoMode(QLineEdit::Password);
+          form.addRow("Username:", &userEdit);
+          form.addRow("Password:", &passEdit);
+          QDialogButtonBox buttonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel,
+                                     Qt::Horizontal, &dialog);
+          form.addRow(&buttonBox);
+          connect(&buttonBox, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+          connect(&buttonBox, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+          if (dialog.exec() == QDialog::Accepted) {
+              QString user = userEdit.text().trimmed();
+              QString pass = passEdit.text();
+              if (!user.isEmpty() && !pass.isEmpty()) {
+                  MangaUpdatesTracker::instance().loginWithCredentials(user, pass);
+              }
+          }
       }
-    } else {
-      QDialog dialog(this);
-      dialog.setWindowTitle("Login to MangaUpdates");
-      QFormLayout form(&dialog);
-      QLineEdit userEdit(&dialog);
-      QLineEdit passEdit(&dialog);
-      passEdit.setEchoMode(QLineEdit::Password);
-      form.addRow("Username:", &userEdit);
-      form.addRow("Password:", &passEdit);
-      QDialogButtonBox buttonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, Qt::Horizontal, &dialog);
-      form.addRow(&buttonBox);
-      connect(&buttonBox, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
-      connect(&buttonBox, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-      if (dialog.exec() == QDialog::Accepted) {
-        QString user = userEdit.text().trimmed();
-        QString pass = passEdit.text();
-        if (!user.isEmpty() && !pass.isEmpty()) {
-          MangaUpdatesTracker::instance().loginWithCredentials(user, pass);
-        }
-      }
-    }
   });
 
   connect(&AniListTracker::instance(), &TrackingService::loginSuccess, this, updateTrackerButtons);
@@ -831,11 +835,11 @@ void SettingsView::createBrowsePage() {
   QVBoxLayout *layout = new QVBoxLayout(page);
   layout->setAlignment(Qt::AlignTop);
 
-  QGroupBox *browseGroup = new QGroupBox("Browse", this);
+  QGroupBox *browseGroup = new QGroupBox(tr("Browse"), this);
   QVBoxLayout *browseLayout = new QVBoxLayout(browseGroup);
 
   m_checkForSourceUpdatesCheckBox =
-      new QCheckBox("Check for source updates", this);
+      new QCheckBox(tr("Check for source updates"), this);
   m_checkForSourceUpdatesCheckBox->setChecked(
       PreferenceManager::instance()
           .value("browse/check_updates", true)
@@ -846,7 +850,7 @@ void SettingsView::createBrowsePage() {
       });
 
   m_autoUpdateExtensionsCheckBox =
-      new QCheckBox("Auto-update extensions", this);
+      new QCheckBox(tr("Auto-update extensions"), this);
   m_autoUpdateExtensionsCheckBox->setChecked(
       PreferenceManager::instance()
           .value("browse/auto_update_extensions", false)
@@ -857,24 +861,24 @@ void SettingsView::createBrowsePage() {
                 "browse/auto_update_extensions", checked);
           });
 
-  m_showNsfwSourceCheckBox = new QCheckBox("Show NSFW sources", this);
+  m_showNsfwSourceCheckBox = new QCheckBox(tr("Show NSFW sources"), this);
   m_showNsfwSourceCheckBox->setChecked(
       PreferenceManager::instance().value("browse/show_nsfw", true).toBool());
   connect(m_showNsfwSourceCheckBox, &QCheckBox::toggled, [](bool checked) {
     PreferenceManager::instance().setValue("browse/show_nsfw", checked);
   });
 
-  m_localSourceLocationButton = new QPushButton("Local Source Folder", this);
+  m_localSourceLocationButton = new QPushButton(tr("Local Source Folder"), this);
   connect(m_localSourceLocationButton, &QPushButton::clicked, this, [this]() {
     QString dir = QFileDialog::getExistingDirectory(
-        this, "Select Local Manga Directory", QDir::homePath(),
+        this, tr("Select Local Manga Directory"), QDir::homePath(),
         QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
     if (!dir.isEmpty()) {
       QSettings settings("MihonQT", "MihonQT");
       settings.setValue("localMangaPath", dir);
       emit localMangaPathChanged(dir);
-      QMessageBox::information(this, "Success",
-                               "Local manga path updated to:\n" + dir);
+      QMessageBox::information(this, tr("Success"),
+                               tr("Local manga path updated to:\n%1").arg(dir));
     }
   });
 
@@ -892,58 +896,58 @@ void SettingsView::createDataStoragePage() {
   QVBoxLayout *layout = new QVBoxLayout(page);
   layout->setAlignment(Qt::AlignTop);
 
-  QGroupBox *storageGroup = new QGroupBox("Storage", this);
+  QGroupBox *storageGroup = new QGroupBox(tr("Storage"), this);
   QVBoxLayout *storageLayout = new QVBoxLayout(storageGroup);
 
-  m_createBackupButton = new QPushButton("Create Backup", this);
+  m_createBackupButton = new QPushButton(tr("Create Backup"), this);
   connect(m_createBackupButton, &QPushButton::clicked, this, [this]() {
     QString path = QFileDialog::getSaveFileName(
-        this, "Create Backup", BackupManager::getDefaultBackupPath(),
+        this, tr("Create Backup"), BackupManager::getDefaultBackupPath(),
         "JSON Files (*.json)");
     if (!path.isEmpty()) {
       if (BackupManager::instance().exportBackup(path)) {
-        QMessageBox::information(this, "Success",
-                                 "Backup created successfully at:\n" + path);
+        QMessageBox::information(this, tr("Success"),
+                                 tr("Backup created successfully at:\n%1").arg(path));
       } else {
-        QMessageBox::critical(this, "Error", "Failed to create backup.");
+        QMessageBox::critical(this, tr("Error"), tr("Failed to create backup."));
       }
     }
   });
 
-  m_restoreBackupButton = new QPushButton("Restore Backup", this);
+  m_restoreBackupButton = new QPushButton(tr("Restore Backup"), this);
   connect(m_restoreBackupButton, &QPushButton::clicked, this, [this]() {
     QString path = QFileDialog::getOpenFileName(
-        this, "Restore Backup", BackupManager::getDefaultBackupPath(),
+        this, tr("Restore Backup"), BackupManager::getDefaultBackupPath(),
         "JSON Files (*.json)");
     if (!path.isEmpty()) {
       if (BackupManager::instance().importBackup(path)) {
-        QMessageBox::information(this, "Success",
-                                 "Backup restored successfully. Some changes "
-                                 "may require a restart.");
+        QMessageBox::information(this, tr("Success"),
+                                 tr("Backup restored successfully. Some changes "
+                                 "may require a restart."));
       } else {
-        QMessageBox::critical(this, "Error", "Failed to restore backup.");
+        QMessageBox::critical(this, tr("Error"), tr("Failed to restore backup."));
       }
     }
   });
 
-  m_clearCacheButton = new QPushButton("Clear Chapter Cache", this);
+  m_clearCacheButton = new QPushButton(tr("Clear Chapter Cache"), this);
   connect(m_clearCacheButton, &QPushButton::clicked, this, [this]() {
     if (QMessageBox::question(
-            this, "Clear Cache",
-            "Are you sure you want to clear the chapter cache?") ==
+            this, tr("Clear Cache"),
+            tr("Are you sure you want to clear the chapter cache?")) ==
         QMessageBox::Yes) {
       // Logic to clear cache directory
-      QMessageBox::information(this, "Success", "Chapter cache cleared.");
+      QMessageBox::information(this, tr("Success"), tr("Chapter cache cleared."));
     }
   });
 
-  m_clearCookiesButton = new QPushButton("Clear Cookie Jar", this);
+  m_clearCookiesButton = new QPushButton(tr("Clear Cookie Jar"), this);
   connect(m_clearCookiesButton, &QPushButton::clicked, this, [this]() {
-    if (QMessageBox::question(this, "Clear Cookies",
-                              "Are you sure you want to clear all cookies?") ==
+    if (QMessageBox::question(this, tr("Clear Cookies"),
+                              tr("Are you sure you want to clear all cookies?")) ==
         QMessageBox::Yes) {
       // Logic to clear cookies
-      QMessageBox::information(this, "Success", "Cookies cleared.");
+      QMessageBox::information(this, tr("Success"), tr("Cookies cleared."));
     }
   });
 
@@ -953,11 +957,11 @@ void SettingsView::createDataStoragePage() {
   storageLayout->addWidget(m_clearCookiesButton);
 
   // Data Directory Group
-  QGroupBox *dataDirGroup = new QGroupBox("Data Directory", this);
+  QGroupBox *dataDirGroup = new QGroupBox(tr("Data Directory"), this);
   QVBoxLayout *dataDirLayout = new QVBoxLayout(dataDirGroup);
 
   QLabel *dataInfoLabel =
-      new QLabel("Location for extensions, downloads, and other data.", this);
+      new QLabel(tr("Location for extensions, downloads, and other data."), this);
   dataDirLayout->addWidget(dataInfoLabel);
 
   QHBoxLayout *pathLayout = new QHBoxLayout();
@@ -970,18 +974,18 @@ void SettingsView::createDataStoragePage() {
                                   .value("dataDirectory", defaultDataDir)
                                   .toString());
 
-  mDataDirectoryButton = new QPushButton("Browse...", this);
+  mDataDirectoryButton = new QPushButton(tr("Browse..."), this);
   connect(mDataDirectoryButton, &QPushButton::clicked, this, [this]() {
     QString dir = QFileDialog::getExistingDirectory(
-        this, "Select Data Directory", mDataDirectoryEdit->text());
+        this, tr("Select Data Directory"), mDataDirectoryEdit->text());
     if (!dir.isEmpty()) {
       mDataDirectoryEdit->setText(dir);
       QSettings settings("MihonQT", "MihonQT");
       settings.setValue("dataDirectory", dir);
       emit dataDirectoryChanged(dir);
-      QMessageBox::information(this, "Restart Required",
-                               "Please restart MihonQT for data directory "
-                               "changes to take full effect.");
+      QMessageBox::information(this, tr("Restart Required"),
+                               tr("Please restart MihonQT for data directory "
+                               "changes to take full effect."));
     }
   });
 
@@ -1001,10 +1005,10 @@ void SettingsView::createSecurityPage() {
   QVBoxLayout *layout = new QVBoxLayout(page);
   layout->setAlignment(Qt::AlignTop);
 
-  QGroupBox *securityGroup = new QGroupBox("Security", this);
+  QGroupBox *securityGroup = new QGroupBox(tr("Security"), this);
   QVBoxLayout *securityLayout = new QVBoxLayout(securityGroup);
 
-  m_incognitoCheckBox = new QCheckBox("Incognito Mode", this);
+  m_incognitoCheckBox = new QCheckBox(tr("Incognito Mode"), this);
   m_incognitoCheckBox->setChecked(PreferenceManager::instance()
                                       .value("security/incognito", false)
                                       .toBool());
@@ -1013,7 +1017,7 @@ void SettingsView::createSecurityPage() {
     emit incognitoChanged(checked);
   });
 
-  m_secureScreenCheckBox = new QCheckBox("Secure Screen", this);
+  m_secureScreenCheckBox = new QCheckBox(tr("Secure Screen"), this);
   m_secureScreenCheckBox->setChecked(PreferenceManager::instance()
                                          .value("security/secure_screen", false)
                                          .toBool());
@@ -1021,8 +1025,8 @@ void SettingsView::createSecurityPage() {
     PreferenceManager::instance().setValue("security/secure_screen", checked);
   });
 
-  m_enforceHttpsCheckBox = new QCheckBox("Enforce HTTPS", this);
-  m_enforceHttpsCheckBox->setToolTip("Block all non-HTTPS requests from extensions.");
+  m_enforceHttpsCheckBox = new QCheckBox(tr("Enforce HTTPS"), this);
+  m_enforceHttpsCheckBox->setToolTip(tr("Block all non-HTTPS requests from extensions."));
   m_enforceHttpsCheckBox->setChecked(PreferenceManager::instance()
                                          .value(PreferenceManager::ENFORCE_HTTPS, false)
                                          .toBool());
@@ -1043,26 +1047,26 @@ void SettingsView::createAdvancedPage() {
   QVBoxLayout *layout = new QVBoxLayout(page);
   layout->setAlignment(Qt::AlignTop);
 
-  QGroupBox *advancedGroup = new QGroupBox("Advanced", this);
+  QGroupBox *advancedGroup = new QGroupBox(tr("Advanced"), this);
   QVBoxLayout *advancedLayout = new QVBoxLayout(advancedGroup);
 
-  m_clearDbButton = new QPushButton("Clear Database", this);
+  m_clearDbButton = new QPushButton(tr("Clear Database"), this);
   connect(m_clearDbButton, &QPushButton::clicked, this, [this]() {
     if (QMessageBox::question(
-            this, "Clear Database",
-            "Are you sure you want to clear the entire database? This will "
-            "delete all library data, history, and categories.") ==
+            this, tr("Clear Database"),
+            tr("Are you sure you want to clear the entire database? This will "
+            "delete all library data, history, and categories.")) ==
         QMessageBox::Yes) {
       // Logic to clear database
-      QMessageBox::information(this, "Success",
-                               "Database cleared. Please restart MihonQT.");
+      QMessageBox::information(this, tr("Success"),
+                               tr("Database cleared. Please restart MihonQT."));
     }
   });
 
-  m_dumpLogsButton = new QPushButton("Dump Crash Logs", this);
+  m_dumpLogsButton = new QPushButton(tr("Dump Crash Logs"), this);
   connect(m_dumpLogsButton, &QPushButton::clicked, this, [this]() {
     // Logic to dump logs
-    QMessageBox::information(this, "Success", "Crash logs dumped to desktop.");
+    QMessageBox::information(this, tr("Success"), tr("Crash logs dumped to desktop."));
   });
 
   advancedLayout->addWidget(m_clearDbButton);
@@ -1101,17 +1105,17 @@ void SettingsView::createAboutPage() {  QWidget *page = new QWidget(this);
   layout->addWidget(logoCircle, 0, Qt::AlignCenter);
 
   // Info
-  QLabel *titleLabel = new QLabel("MihonQT", this);
+  QLabel *titleLabel = new QLabel(tr("MihonQT"), this);
   titleLabel->setObjectName("aboutTitleLabel");
   titleLabel->setAlignment(Qt::AlignCenter);
   layout->addWidget(titleLabel);
 
-  QLabel *versionLabel = new QLabel(QString("Version %1").arg(AppVersion::VERSION), this);
+  QLabel *versionLabel = new QLabel(tr("Version %1").arg(AppVersion::VERSION), this);
   versionLabel->setObjectName("aboutVersionLabel");
   versionLabel->setAlignment(Qt::AlignCenter);
   layout->addWidget(versionLabel);
 
-  QPushButton *whatsNewBtn = new QPushButton("What's New", this);
+  QPushButton *whatsNewBtn = new QPushButton(tr("What's New"), this);
   whatsNewBtn->setObjectName("aboutWhatsNewBtn");
   whatsNewBtn->setCursor(Qt::PointingHandCursor);
   whatsNewBtn->setFixedHeight(30);
@@ -1122,9 +1126,9 @@ void SettingsView::createAboutPage() {  QWidget *page = new QWidget(this);
   layout->addWidget(whatsNewBtn, 0, Qt::AlignCenter);
 
   QLabel *descLabel = new QLabel(
-      "A native desktop manga reader for Linux, Windows and macOS.<br>"
+      tr("A native desktop manga reader for Linux, Windows and macOS.<br>"
       "Built with C++ and Qt 6 as an independent, cross-platform port of the "
-      "Mihon experience, with JavaScript-based sources and a dual-page reader.",
+      "Mihon experience, with JavaScript-based sources and a dual-page reader."),
       this);
   descLabel->setAlignment(Qt::AlignCenter);
   descLabel->setWordWrap(true); // never truncate; reflows with window width
@@ -1166,29 +1170,29 @@ void SettingsView::createAboutPage() {  QWidget *page = new QWidget(this);
     iconFlow->addWidget(btn);
   };
 
-  makeLinkIcon("GitHub repository", ":/icons/github.svg",
+  makeLinkIcon(tr("GitHub repository"), ":/icons/github.svg",
                "https://github.com/fam007e/mihonQT");
-  makeLinkIcon("Website", ":/icons/public.svg",
+  makeLinkIcon(tr("Website"), ":/icons/public.svg",
                "https://fam007e.github.io/mihonQT/");
-  makeLinkIcon("Wiki", ":/icons/book.svg",
+  makeLinkIcon(tr("Wiki"), ":/icons/book.svg",
                "https://github.com/fam007e/mihonQT/wiki");
-  makeLinkIcon("Documentation and FAQ", ":/icons/help.svg",
+  makeLinkIcon(tr("Documentation and FAQ"), ":/icons/help.svg",
                "https://fam007e.github.io/mihonQT/FAQ.html");
-  makeLinkIcon("Report an issue", ":/icons/bug.svg",
+  makeLinkIcon(tr("Report an issue"), ":/icons/bug.svg",
                "https://github.com/fam007e/mihonQT/issues");
-  makeLinkIcon("Discord", ":/icons/discord.svg",
+  makeLinkIcon(tr("Discord"), ":/icons/discord.svg",
                "https://discord.gg/F34duNjTqn");
-  makeLinkIcon("Upstream Mihon project", ":/icons/github.svg",
+  makeLinkIcon(tr("Upstream Mihon project"), ":/icons/github.svg",
                "https://github.com/mihonapp/mihon");
-  makeLinkIcon("Extensions source", ":/icons/extensions.svg",
+  makeLinkIcon(tr("Extensions source"), ":/icons/extensions.svg",
                "https://github.com/keiyoushi/extensions-source");
 
   layout->addWidget(iconRowHost); // full width so the flow layout can re-wrap
   layout->addStretch();
 
   QLabel *footerLabel = new QLabel(
-      "© 2025-2026 MihonQT Contributors — Apache-2.0 License.\n"
-      "Not affiliated with the Mihon or Tachiyomi projects.", this);
+      tr("© 2025-2026 MihonQT Contributors — Apache-2.0 License.\n"
+      "Not affiliated with the Mihon or Tachiyomi projects."), this);
   footerLabel->setObjectName("aboutFooterLabel");
   footerLabel->setAlignment(Qt::AlignCenter);
   footerLabel->setWordWrap(true);
@@ -1205,7 +1209,7 @@ QWidget *SettingsView::createPlaceholderPage(const QString &title) {
 
   QLabel *label = new QLabel(title, this);
   label->setStyleSheet("font-size: 24px; color: palette(text);");
-  QLabel *subLabel = new QLabel("Not implemented yet", this);
+  QLabel *subLabel = new QLabel(tr("Not implemented yet"), this);
   subLabel->setStyleSheet("font-size: 14px; color: palette(mid);");
 
   layout->addWidget(label);

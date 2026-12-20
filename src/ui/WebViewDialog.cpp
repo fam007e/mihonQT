@@ -8,7 +8,7 @@ WebViewDialog::WebViewDialog(const QString &url, QWidget *parent)
     : QDialog(parent)
     , m_url(url)
 {
-    setWindowTitle("WebView - " + url);
+    setWindowTitle(tr("WebView - %1").arg(url));
     resize(1024, 768);
 
     QVBoxLayout *layout = new QVBoxLayout(this);

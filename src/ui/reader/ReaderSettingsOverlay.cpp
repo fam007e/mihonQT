@@ -23,14 +23,14 @@ void ReaderSettingsOverlay::setupUi()
 
     // Title
     QHBoxLayout *titleLayout = new QHBoxLayout();
-    QLabel *titleLabel = new QLabel("Reader Settings", this);
+    QLabel *titleLabel = new QLabel(tr("Reader Settings"), this);
     titleLabel->setObjectName("overlayTitle");
 
-    QPushButton *backBtn = new QPushButton("← Back to Library", this);
+    QPushButton *backBtn = new QPushButton(tr("← Back to Library"), this);
     backBtn->setObjectName("overlayBackBtn");
     connect(backBtn, &QPushButton::clicked, this, &ReaderSettingsOverlay::backToLibraryRequested);
 
-    QPushButton *closeBtn = new QPushButton("✕", this);
+    QPushButton *closeBtn = new QPushButton(tr("✕"), this);
     closeBtn->setObjectName("overlayCloseBtn");
     connect(closeBtn, &QPushButton::clicked, this, &ReaderSettingsOverlay::closeRequested);
 
@@ -42,17 +42,17 @@ void ReaderSettingsOverlay::setupUi()
     layout->addLayout(titleLayout);
 
     // Reading Mode
-    QLabel *modeLabel = new QLabel("Reading Mode", this);
+    QLabel *modeLabel = new QLabel(tr("Reading Mode"), this);
     m_readingModeCombo = new QComboBox(this);
     m_readingModeCombo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     m_readingModeCombo->setFixedHeight(36);
-    m_readingModeCombo->addItem("Webtoon", 0);
-    m_readingModeCombo->addItem("Left to Right", 1);
-    m_readingModeCombo->addItem("Right to Left", 2);
+    m_readingModeCombo->addItem(tr("Webtoon"), 0);
+    m_readingModeCombo->addItem(tr("Left to Right"), 1);
+    m_readingModeCombo->addItem(tr("Right to Left"), 2);
     // One "Double Page" option: the reader resolves it to the double-page
     // mode matching the current reading direction (see
     // ReaderWidget::resolveDoublePageMode). The LTR variant is internal only.
-    m_readingModeCombo->addItem("Double Page", 3);
+    m_readingModeCombo->addItem(tr("Double Page"), 3);
     connect(m_readingModeCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this](int index) {
         int mode = m_readingModeCombo->itemData(index).toInt();
         updateDoublePageControlsVisibility(mode);
@@ -62,16 +62,16 @@ void ReaderSettingsOverlay::setupUi()
     layout->addWidget(m_readingModeCombo);
 
     // Scale Type
-    QLabel *scaleLabel = new QLabel("Scale Type", this);
+    QLabel *scaleLabel = new QLabel(tr("Scale Type"), this);
     m_scaleTypeCombo = new QComboBox(this);
     m_scaleTypeCombo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     m_scaleTypeCombo->setFixedHeight(36);
-    m_scaleTypeCombo->addItem("Fit Screen", 1);
-    m_scaleTypeCombo->addItem("Stretch", 2);
-    m_scaleTypeCombo->addItem("Fit Width", 3);
-    m_scaleTypeCombo->addItem("Fit Height", 4);
-    m_scaleTypeCombo->addItem("Original Size", 5);
-    m_scaleTypeCombo->addItem("Smart Fit", 6);
+    m_scaleTypeCombo->addItem(tr("Fit Screen"), 1);
+    m_scaleTypeCombo->addItem(tr("Stretch"), 2);
+    m_scaleTypeCombo->addItem(tr("Fit Width"), 3);
+    m_scaleTypeCombo->addItem(tr("Fit Height"), 4);
+    m_scaleTypeCombo->addItem(tr("Original Size"), 5);
+    m_scaleTypeCombo->addItem(tr("Smart Fit"), 6);
     connect(m_scaleTypeCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this](int index) {
         emit scaleTypeChanged(m_scaleTypeCombo->itemData(index).toInt());
     });
@@ -79,7 +79,7 @@ void ReaderSettingsOverlay::setupUi()
     layout->addWidget(m_scaleTypeCombo);
 
     // Brightness (applied to the page canvas, like Mihon's custom brightness)
-    QLabel *brightnessLabel = new QLabel("Brightness", this);
+    QLabel *brightnessLabel = new QLabel(tr("Brightness"), this);
     m_brightnessSlider = new QSlider(Qt::Horizontal, this);
     m_brightnessSlider->setRange(10, 100);
     m_brightnessSlider->setValue(100);
@@ -89,14 +89,14 @@ void ReaderSettingsOverlay::setupUi()
     layout->addWidget(m_brightnessSlider);
 
     // Color filter (Mihon's grayscale/invert plus a paper-like warm tint)
-    QLabel *colorFilterLabel = new QLabel("Color Filter", this);
+    QLabel *colorFilterLabel = new QLabel(tr("Color Filter"), this);
     m_colorFilterCombo = new QComboBox(this);
     m_colorFilterCombo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     m_colorFilterCombo->setFixedHeight(36);
-    m_colorFilterCombo->addItem("None", 0);
-    m_colorFilterCombo->addItem("Grayscale", 1);
-    m_colorFilterCombo->addItem("Invert", 2);
-    m_colorFilterCombo->addItem("Warm", 3);
+    m_colorFilterCombo->addItem(tr("None"), 0);
+    m_colorFilterCombo->addItem(tr("Grayscale"), 1);
+    m_colorFilterCombo->addItem(tr("Invert"), 2);
+    m_colorFilterCombo->addItem(tr("Warm"), 3);
     connect(m_colorFilterCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this](int index) {
         emit colorFilterChanged(m_colorFilterCombo->itemData(index).toInt());
     });
@@ -104,7 +104,7 @@ void ReaderSettingsOverlay::setupUi()
     layout->addWidget(m_colorFilterCombo);
 
     // Presets: one-tap brightness + filter combinations
-    QLabel *presetsLabel = new QLabel("Presets", this);
+    QLabel *presetsLabel = new QLabel(tr("Presets"), this);
     QHBoxLayout *presetsRow = new QHBoxLayout();
     auto presetButton = [this, presetsRow](const QString& label, int brightness, int filter) {
         QPushButton *btn = new QPushButton(label, this);
@@ -115,19 +115,19 @@ void ReaderSettingsOverlay::setupUi()
         });
         presetsRow->addWidget(btn);
     };
-    presetButton("Day", 100, 0);
-    presetButton("Dim", 70, 0);
-    presetButton("Night", 40, 2);
-    presetButton("Sepia", 85, 3);
+    presetButton(tr("Day"), 100, 0);
+    presetButton(tr("Dim"), 70, 0);
+    presetButton(tr("Night"), 40, 2);
+    presetButton(tr("Sepia"), 85, 3);
     layout->addWidget(presetsLabel);
     layout->addLayout(presetsRow);
 
     // Double Page Options
-    m_firstPageCoverCheck = new QCheckBox("First page is cover", this);
+    m_firstPageCoverCheck = new QCheckBox(tr("First page is cover"), this);
     connect(m_firstPageCoverCheck, &QCheckBox::toggled, this, &ReaderSettingsOverlay::firstPageCoverChanged);
     layout->addWidget(m_firstPageCoverCheck);
 
-    m_autoWideDetectCheck = new QCheckBox("Don't pair wide pages", this);
+    m_autoWideDetectCheck = new QCheckBox(tr("Don't pair wide pages"), this);
     connect(m_autoWideDetectCheck, &QCheckBox::toggled, this, &ReaderSettingsOverlay::autoWideDetectChanged);
     layout->addWidget(m_autoWideDetectCheck);
 

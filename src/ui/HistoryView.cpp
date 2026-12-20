@@ -31,14 +31,14 @@ void HistoryView::setupUi()
 
     // Header
     QHBoxLayout *headerLayout = new QHBoxLayout();
-    QLabel *titleLabel = new QLabel("History", this);
+    QLabel *titleLabel = new QLabel(tr("History"), this);
     titleLabel->setStyleSheet("font-size: 18px; font-weight: bold;");
 
-    m_selectBtn = new QPushButton("Select", this);
+    m_selectBtn = new QPushButton(tr("Select"), this);
     m_selectBtn->setMinimumWidth(m_selectBtn->sizeHint().width() + 12);
     connect(m_selectBtn, &QPushButton::clicked, this, &HistoryView::onSelectModeToggled);
 
-    m_removeSelectedBtn = new QPushButton("Remove Selected", this);
+    m_removeSelectedBtn = new QPushButton(tr("Remove Selected"), this);
     m_removeSelectedBtn->setMinimumWidth(m_removeSelectedBtn->sizeHint().width() + 12);
     m_removeSelectedBtn->setEnabled(false);
     m_removeSelectedBtn->hide();
@@ -46,7 +46,7 @@ void HistoryView::setupUi()
         const int count = checkedCount();
         if (count == 0) return;
         const QMessageBox::StandardButton reply = QMessageBox::question(
-            this, "Remove History",
+            this, tr("Remove History"),
             QStringLiteral("Remove reading history for %1 selected manga?").arg(count),
             QMessageBox::Yes | QMessageBox::No);
         if (reply != QMessageBox::Yes) return;
@@ -62,7 +62,7 @@ void HistoryView::setupUi()
         refreshHistory();
     });
 
-    m_clearAllBtn = new QPushButton("Clear All", this);
+    m_clearAllBtn = new QPushButton(tr("Clear All"), this);
     // size to hint: a fixed width truncated the label with padding
     m_clearAllBtn->setMinimumWidth(m_clearAllBtn->sizeHint().width() + 12);
     connect(m_clearAllBtn, &QPushButton::clicked, this, &HistoryView::onClearAllClicked);
@@ -97,7 +97,7 @@ void HistoryView::refreshHistory()
     m_entries = DatabaseManager::instance().historyRepository().getRecentHistory(100);
 
     if (m_entries.isEmpty()) {
-        UiUtils::setPlaceholderText(m_listWidget, "No reading history yet");
+        UiUtils::setPlaceholderText(m_listWidget, tr("No reading history yet"));
         return;
     }
 
@@ -203,10 +203,10 @@ void HistoryView::onContextMenuRequested(const QPoint& pos)
     const HistoryEntry& entry = m_entries[index];
 
     QMenu menu(this);
-    QAction *openAction = menu.addAction("Open manga details");
-    QAction *removeAction = menu.addAction("Remove from history");
+    QAction *openAction = menu.addAction(tr("Open manga details"));
+    QAction *removeAction = menu.addAction(tr("Remove from history"));
     menu.addSeparator();
-    menu.addAction("Clear all history…");
+    menu.addAction(tr("Clear all history…"));
     QAction *chosen = menu.exec(m_listWidget->viewport()->mapToGlobal(pos));
     if (chosen == openAction) {
         emit mangaSelected(entry.mangaId);
@@ -220,7 +220,7 @@ void HistoryView::onContextMenuRequested(const QPoint& pos)
 void HistoryView::removeEntry(int index)
 {
     const QMessageBox::StandardButton reply = QMessageBox::question(
-        this, "Remove History",
+        this, tr("Remove History"),
         QStringLiteral("Remove reading history for \"%1\"?")
             .arg(m_entries[index].mangaTitle),
         QMessageBox::Yes | QMessageBox::No);
@@ -238,7 +238,7 @@ void HistoryView::setSelectionMode(bool active)
 {
     if (m_selectionMode == active) return;
     m_selectionMode = active;
-    m_selectBtn->setText(active ? "Cancel" : "Select");
+    m_selectBtn->setText(active ? tr("Cancel") : tr("Select"));
     m_removeSelectedBtn->setVisible(active);
     m_removeSelectedBtn->setEnabled(false);
     m_clearAllBtn->setVisible(!active);
@@ -265,8 +265,8 @@ int HistoryView::checkedCount() const
 void HistoryView::onClearAllClicked()
 {
     QMessageBox::StandardButton reply = QMessageBox::question(
-        this, "Clear History",
-        "Are you sure you want to clear all reading history?",
+        this, tr("Clear History"),
+        tr("Are you sure you want to clear all reading history?"),
         QMessageBox::Yes | QMessageBox::No
     );
 

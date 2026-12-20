@@ -60,7 +60,8 @@ MainWindow::MainWindow(QWidget *parent)
         qDebug() << "MainWindow: Database connection established.";
     } else {
         qDebug() << "MainWindow: Failed to establish database connection.";
-        QMessageBox::critical(this, "Database Error", "Failed to establish database connection.");
+        QMessageBox::critical(this, tr("Database Error"),
+                              tr("Failed to establish database connection."));
     }
 
     // --- Initialize Sources ---
@@ -293,19 +294,19 @@ MainWindow::~MainWindow()
 void MainWindow::setupUi()
 {
     // Set the window title
-    setWindowTitle("MihonQT");
+    setWindowTitle(tr("MihonQT"));
     resize(1280, 720);
 
     // Create menu bar (Keep existing menus)
-    QMenu *fileMenu = menuBar()->addMenu("&File");
-    QAction *exitAction = fileMenu->addAction("E&xit");
+    QMenu *fileMenu = menuBar()->addMenu(tr("&File"));
+    QAction *exitAction = fileMenu->addAction(tr("E&xit"));
     connect(exitAction, &QAction::triggered, this, &QMainWindow::close);
 
     // View Menu (Reading Modes)
-    QMenu *viewMenu = menuBar()->addMenu("&View");
-    QAction *webtoonAction = viewMenu->addAction("Webtoon Mode");
-    QAction *l2rAction = viewMenu->addAction("Left to Right");
-    QAction *r2lAction = viewMenu->addAction("Right to Left");
+    QMenu *viewMenu = menuBar()->addMenu(tr("&View"));
+    QAction *webtoonAction = viewMenu->addAction(tr("Webtoon Mode"));
+    QAction *l2rAction = viewMenu->addAction(tr("Left to Right"));
+    QAction *r2lAction = viewMenu->addAction(tr("Right to Left"));
 
     connect(webtoonAction, &QAction::triggered, this, [this]() {
         m_readerWidget->setReadingMode(ReaderWidget::Webtoon);
@@ -317,14 +318,14 @@ void MainWindow::setupUi()
         m_readerWidget->setReadingMode(ReaderWidget::RightToLeft);
     });
 
-    // Theme Menu
-    QMenu *themeMenu = menuBar()->addMenu("&Theme");
-    QAction *mihonDefaultAction = themeMenu->addAction("Mihon Default");
-    QAction *nordDarkAction = themeMenu->addAction("Nord Dark");
-    QAction *nordLightAction = themeMenu->addAction("Nord Light");
-    QAction *catppuccinAction = themeMenu->addAction("Catppuccin Mocha");
-    QAction *tokyoNightAction = themeMenu->addAction("Tokyo Night");
-    QAction *draculaAction = themeMenu->addAction("Dracula");
+    // Theme Menu — the names are of themes, not of words on the screen.
+    QMenu *themeMenu = menuBar()->addMenu(tr("&Theme"));
+    QAction *mihonDefaultAction = themeMenu->addAction(tr("Mihon Default"));
+    QAction *nordDarkAction = themeMenu->addAction(tr("Nord Dark"));
+    QAction *nordLightAction = themeMenu->addAction(tr("Nord Light"));
+    QAction *catppuccinAction = themeMenu->addAction(tr("Catppuccin Mocha"));
+    QAction *tokyoNightAction = themeMenu->addAction(tr("Tokyo Night"));
+    QAction *draculaAction = themeMenu->addAction(tr("Dracula"));
 
     // Choosing a Material theme here means the user wants the Material look,
     // so leave any native widget style first (it would ignore the theme).
@@ -618,7 +619,7 @@ void MainWindow::onDataStorageRequested()
     if (m_contentStack->currentIndex() < 5) {
         m_lastContentIndex = m_contentStack->currentIndex();
     }
-    m_settingsView->selectCategory("Data & Storage");
+    m_settingsView->selectCategory(SettingsView::Category::DataStorage);
     m_contentStack->setCurrentWidget(m_settingsView);
 }
 
@@ -627,7 +628,7 @@ void MainWindow::onAboutRequested()
     if (m_contentStack->currentIndex() < 5) {
         m_lastContentIndex = m_contentStack->currentIndex();
     }
-    m_settingsView->selectCategory("About");
+    m_settingsView->selectCategory(SettingsView::Category::About);
     m_contentStack->setCurrentWidget(m_settingsView);
 }
 

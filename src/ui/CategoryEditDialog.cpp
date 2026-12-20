@@ -7,7 +7,7 @@
 CategoryEditDialog::CategoryEditDialog(QWidget *parent) : QDialog(parent)
 {
     qDebug() << "CategoryEditDialog::CategoryEditDialog created. Parent:" << parent;
-    setWindowTitle("Edit Categories");
+    setWindowTitle(tr("Edit Categories"));
     resize(400, 500);
 
     QVBoxLayout *mainLayout = new QVBoxLayout(this);
@@ -18,9 +18,9 @@ CategoryEditDialog::CategoryEditDialog(QWidget *parent) : QDialog(parent)
     QHBoxLayout *buttonLayout = new QHBoxLayout();
     
     QVBoxLayout *actionLayout = new QVBoxLayout();
-    m_addButton = new QPushButton("Add", this);
-    m_renameButton = new QPushButton("Rename", this);
-    m_deleteButton = new QPushButton("Delete", this);
+    m_addButton = new QPushButton(tr("Add"), this);
+    m_renameButton = new QPushButton(tr("Rename"), this);
+    m_deleteButton = new QPushButton(tr("Delete"), this);
     
     actionLayout->addWidget(m_addButton);
     actionLayout->addWidget(m_renameButton);
@@ -28,8 +28,8 @@ CategoryEditDialog::CategoryEditDialog(QWidget *parent) : QDialog(parent)
     actionLayout->addStretch();
 
     QVBoxLayout *moveLayout = new QVBoxLayout();
-    m_moveUpButton = new QPushButton("Move Up", this);
-    m_moveDownButton = new QPushButton("Move Down", this);
+    m_moveUpButton = new QPushButton(tr("Move Up"), this);
+    m_moveDownButton = new QPushButton(tr("Move Down"), this);
     
     moveLayout->addWidget(m_moveUpButton);
     moveLayout->addWidget(m_moveDownButton);
@@ -40,8 +40,8 @@ CategoryEditDialog::CategoryEditDialog(QWidget *parent) : QDialog(parent)
     mainLayout->addLayout(buttonLayout);
 
     QHBoxLayout *dialogButtonLayout = new QHBoxLayout();
-    m_saveButton = new QPushButton("Save", this);
-    m_cancelButton = new QPushButton("Cancel", this);
+    m_saveButton = new QPushButton(tr("Save"), this);
+    m_cancelButton = new QPushButton(tr("Cancel"), this);
     
     dialogButtonLayout->addStretch();
     dialogButtonLayout->addWidget(m_saveButton);
@@ -70,8 +70,8 @@ void CategoryEditDialog::loadCategories()
 void CategoryEditDialog::onAddClicked()
 {
     bool ok;
-    QString text = QInputDialog::getText(this, "Add Category",
-                                         "Category Name:", QLineEdit::Normal,
+    QString text = QInputDialog::getText(this, tr("Add Category"),
+                                         tr("Category Name:"), QLineEdit::Normal,
                                          "", &ok);
     if (ok && !text.isEmpty()) {
         // Check for duplicates
@@ -79,7 +79,7 @@ void CategoryEditDialog::onAddClicked()
             m_categoryList->addItem(text);
             updateButtons();
         } else {
-            QMessageBox::warning(this, "Error", "Category already exists.");
+            QMessageBox::warning(this, tr("Error"), tr("Category already exists."));
         }
     }
 }
@@ -90,14 +90,14 @@ void CategoryEditDialog::onRenameClicked()
     if (!item) return;
 
     bool ok;
-    QString text = QInputDialog::getText(this, "Rename Category",
-                                         "Category Name:", QLineEdit::Normal,
+    QString text = QInputDialog::getText(this, tr("Rename Category"),
+                                         tr("Category Name:"), QLineEdit::Normal,
                                          item->text(), &ok);
     if (ok && !text.isEmpty()) {
          if (m_categoryList->findItems(text, Qt::MatchExactly).isEmpty() || text == item->text()) {
             item->setText(text);
         } else {
-            QMessageBox::warning(this, "Error", "Category already exists.");
+            QMessageBox::warning(this, tr("Error"), tr("Category already exists."));
         }
     }
 }
@@ -108,7 +108,7 @@ void CategoryEditDialog::onDeleteClicked()
     if (!item) return;
 
     if (m_categoryList->count() <= 1) {
-        QMessageBox::warning(this, "Error", "You must have at least one category.");
+        QMessageBox::warning(this, tr("Error"), tr("You must have at least one category."));
         return;
     }
 

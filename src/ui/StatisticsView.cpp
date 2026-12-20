@@ -5,6 +5,7 @@
 #include "../database/ChapterRepository.h"
 #include "../database/CategoryRepository.h"
 #include "../model/Manga.h"
+#include <QLocale>
 #include "../model/Category.h"
 #include <QHBoxLayout>
 #include <QFrame>
@@ -28,7 +29,7 @@ void StatisticsView::setupUi()
     mainLayout->setContentsMargins(20, 20, 20, 20);
     mainLayout->setSpacing(20);
 
-    QLabel *titleLabel = new QLabel("Statistics", this);
+    QLabel *titleLabel = new QLabel(tr("Statistics"), this);
     titleLabel->setObjectName("titleLabel");
     mainLayout->addWidget(titleLabel);
 
@@ -44,29 +45,35 @@ void StatisticsView::setupUi()
     m_statsLayout->setSpacing(15);
 
     // Library overview: what the user has and how much of it is read.
-    QGridLayout *libraryGrid = addSection("Library", 4);
-    libraryGrid->addWidget(createStatCard("manga", "Manga", ":/icons/library.svg"), 0, 0);
-    libraryGrid->addWidget(createStatCard("chapters", "Chapters", ":/icons/browse.svg"), 0, 1);
-    libraryGrid->addWidget(createStatCard("read", "Read", ":/icons/history.svg"), 0, 2);
-    libraryGrid->addWidget(createStatCard("unread", "Unread", ":/icons/browse.svg"), 0, 3);
+    QGridLayout *libraryGrid = addSection(tr("Library"), 4);
+    libraryGrid->addWidget(createStatCard("manga", tr("Manga"), ":/icons/library.svg"), 0, 0);
+    libraryGrid->addWidget(createStatCard("chapters", tr("Chapters"), ":/icons/browse.svg"), 0, 1);
+    libraryGrid->addWidget(createStatCard("read", tr("Read"), ":/icons/history.svg"), 0, 2);
+    libraryGrid->addWidget(createStatCard("unread", tr("Unread"), ":/icons/browse.svg"), 0, 3);
 
     // Reading state: how far along the library is, manga by manga.
-    QGridLayout *stateGrid = addSection("Reading state", 3);
-    stateGrid->addWidget(createStatCard("started", "Started", ":/icons/library.svg"), 0, 0);
-    stateGrid->addWidget(createStatCard("completed", "Completed", ":/icons/library.svg"), 0, 1);
-    stateGrid->addWidget(createStatCard("categories", "Categories", ":/icons/categories.svg"), 0, 2);
+    QGridLayout *stateGrid = addSection(tr("Reading state"), 3);
+    stateGrid->addWidget(createStatCard("started", tr("Started"), ":/icons/library.svg"), 0, 0);
+    stateGrid->addWidget(createStatCard("completed", tr("Completed"), ":/icons/library.svg"), 0, 1);
+    stateGrid->addWidget(createStatCard("categories", tr("Categories"), ":/icons/categories.svg"),
+                         0, 2);
 
     // Activity: recent behaviour, from the reading history.
-    QGridLayout *activityGrid = addSection("Activity", 3);
-    activityGrid->addWidget(createStatCard("last7", "Last 7 days", ":/icons/history.svg"), 0, 0);
-    activityGrid->addWidget(createStatCard("last30", "Last 30 days", ":/icons/history.svg"), 0, 1);
-    activityGrid->addWidget(createStatCard("lastRead", "Last read", ":/icons/history.svg"), 0, 2);
+    QGridLayout *activityGrid = addSection(tr("Activity"), 3);
+    activityGrid->addWidget(createStatCard("last7", tr("Last 7 days"), ":/icons/history.svg"), 0,
+                            0);
+    activityGrid->addWidget(createStatCard("last30", tr("Last 30 days"), ":/icons/history.svg"), 0,
+                            1);
+    activityGrid->addWidget(createStatCard("lastRead", tr("Last read"), ":/icons/history.svg"), 0,
+                            2);
 
     // Outside library: content synced from browsing that was never added.
-    QGridLayout *browsedGrid = addSection("Outside library", 3);
-    browsedGrid->addWidget(createStatCard("browsedManga", "Mangas", ":/icons/browse.svg"), 0, 0);
-    browsedGrid->addWidget(createStatCard("browsedChapters", "Chapters", ":/icons/browse.svg"), 0, 1);
-    browsedGrid->addWidget(createStatCard("browsedRead", "Read", ":/icons/history.svg"), 0, 2);
+    QGridLayout *browsedGrid = addSection(tr("Outside library"), 3);
+    browsedGrid->addWidget(createStatCard("browsedManga", tr("Mangas"), ":/icons/browse.svg"), 0,
+                           0);
+    browsedGrid->addWidget(createStatCard("browsedChapters", tr("Chapters"), ":/icons/browse.svg"),
+                           0, 1);
+    browsedGrid->addWidget(createStatCard("browsedRead", tr("Read"), ":/icons/history.svg"), 0, 2);
 
     scroll->setWidget(content);
     mainLayout->addWidget(scroll);
@@ -104,7 +111,7 @@ QWidget* StatisticsView::createStatCard(const QString& key, const QString& title
     iconLabel->setFixedSize(32, 32);
 
     QVBoxLayout *textLayout = new QVBoxLayout();
-    QLabel *valueLabel = new QLabel("0");
+    QLabel *valueLabel = new QLabel(tr("0"));
     valueLabel->setObjectName("valueLabel");
     QLabel *titleLabel = new QLabel(title);
     titleLabel->setObjectName("statTitle");
@@ -142,11 +149,12 @@ QString StatisticsView::relativeDate(long long epochSecs)
     if (epochSecs <= 0) return QStringLiteral("—");
     qint64 secs = QDateTime::currentSecsSinceEpoch() - epochSecs;
     if (secs < 0) secs = 0;
-    if (secs < 60) return QStringLiteral("just now");
-    if (secs < 3600) return QStringLiteral("%1h ago").arg(secs / 3600);
-    if (secs < 86400) return QStringLiteral("%1d ago").arg(secs / 86400);
-    if (secs < 86400LL * 30) return QStringLiteral("%1w ago").arg(secs / (86400LL * 7));
-    return QDateTime::fromSecsSinceEpoch(epochSecs).date().toString("MMM d, yyyy");
+    if (secs < 60) return tr("just now");
+    if (secs < 3600) return tr("%1h ago").arg(secs / 3600);
+    if (secs < 86400) return tr("%1d ago").arg(secs / 86400);
+    if (secs < 86400LL * 30) return tr("%1w ago").arg(secs / (86400LL * 7));
+    // The day and month names come from the system's locale, not from a catalog.
+    return QLocale().toString(QDateTime::fromSecsSinceEpoch(epochSecs).date(), QLocale::ShortFormat);
 }
 
 void StatisticsView::refreshStats()

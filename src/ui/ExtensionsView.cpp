@@ -32,17 +32,17 @@ void ExtensionsView::setupUi()
 
     // Header
     QHBoxLayout *header = new QHBoxLayout();
-    QPushButton *backBtn = new QPushButton("Back", this);
+    QPushButton *backBtn = new QPushButton(tr("Back"), this);
     connect(backBtn, &QPushButton::clicked, this, &ExtensionsView::backRequested);
     header->addWidget(backBtn);
 
-    QLabel *title = new QLabel("Extensions", this);
+    QLabel *title = new QLabel(tr("Extensions"), this);
     title->setStyleSheet(QStringLiteral("font-size: 24px; font-weight: bold; color: %1;")
                        .arg(ThemeManager::instance().colors().onBackground.name()));
     header->addWidget(title);
     header->addStretch();
 
-    QPushButton *addRepoBtn = new QPushButton("Add Repo", this);
+    QPushButton *addRepoBtn = new QPushButton(tr("Add Repo"), this);
     connect(addRepoBtn, &QPushButton::clicked, this, &ExtensionsView::addRepository);
     header->addWidget(addRepoBtn);
 
@@ -50,7 +50,7 @@ void ExtensionsView::setupUi()
 
     // Search bar
     m_searchEdit = new QLineEdit(this);
-    m_searchEdit->setPlaceholderText("Search extensions...");
+    m_searchEdit->setPlaceholderText(tr("Search extensions..."));
     m_searchEdit->setStyleSheet(QStringLiteral(
         "background-color: %1; border: 1px solid %2; padding: 10px; color: %3;")
         .arg(ThemeManager::instance().colors().surfaceContainerHigh.name(),
@@ -69,7 +69,7 @@ void ExtensionsView::setupUi()
     QVBoxLayout *contentLayout = new QVBoxLayout(content);
     contentLayout->setAlignment(Qt::AlignTop);
 
-    QLabel *availableHeader = new QLabel("Available Extensions", this);
+    QLabel *availableHeader = new QLabel(tr("Available Extensions"), this);
     availableHeader->setStyleSheet(QStringLiteral("font-size: 16px; font-weight: bold; color: %1; margin-top: 10px;")
         .arg(ThemeManager::instance().colors().primary.name()));
     contentLayout->addWidget(availableHeader);
@@ -116,21 +116,21 @@ void ExtensionsView::refreshList()
         QLabel *name = new QLabel(ext.name);
         name->setStyleSheet(QStringLiteral("font-weight: bold; color: %1;")
             .arg(ThemeManager::instance().colors().onSurface.name()));
-        QLabel *info = new QLabel(QString("%1 • %2").arg(ext.pkg).arg(ext.lang));
+        QLabel *info = new QLabel(tr("%1 • %2").arg(ext.pkg).arg(ext.lang));
         info->setStyleSheet(QStringLiteral("color: %1; font-size: 11px;")
             .arg(ThemeManager::instance().colors().onSurfaceVariant.name()));
         v->addWidget(name);
         v->addWidget(info);
 
-        QPushButton *installBtn = new QPushButton("Install");
+        QPushButton *installBtn = new QPushButton(tr("Install"));
         if (m_extensionManager.isInstalled(ext.pkg, extensionsDir)) {
-            installBtn->setText("Installed");
+            installBtn->setText(tr("Installed"));
             installBtn->setEnabled(false);
         }
 
         connect(installBtn, &QPushButton::clicked, this, [this, ext, extensionsDir, installBtn]() {
             installBtn->setEnabled(false);
-            installBtn->setText("Installing...");
+            installBtn->setText(tr("Installing..."));
             
             // We pass null for NetworkAccessManager as the current singleton 
             // doesn't have an instance easily accessible here, but ExtensionManager
@@ -151,8 +151,8 @@ void ExtensionsView::refreshList()
 void ExtensionsView::addRepository()
 {
     bool ok;
-    QString url = QInputDialog::getText(this, "Add Repository", 
-                                        "Enter Repository Index URL (e.g., https://.../repo):", 
+    QString url = QInputDialog::getText(this, tr("Add Repository"),
+                                        tr("Enter Repository Index URL (e.g., https://.../repo):"),
                                         QLineEdit::Normal, "", &ok);
     if (ok && !url.isEmpty()) {
         m_extensionManager.addRepository(url);

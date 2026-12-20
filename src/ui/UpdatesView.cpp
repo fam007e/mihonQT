@@ -20,7 +20,7 @@ void UpdatesView::setupUi()
     layout->setSpacing(10);
 
     // Header
-    QLabel *titleLabel = new QLabel("Updates", this);
+    QLabel *titleLabel = new QLabel(tr("Updates"), this);
     titleLabel->setStyleSheet("font-size: 18px; font-weight: bold;");
     layout->addWidget(titleLabel);
 
@@ -67,7 +67,7 @@ void UpdatesView::refreshUpdates()
     }
 
     if (m_entries.isEmpty()) {
-        UiUtils::setPlaceholderText(m_listWidget, "No new updates");
+        UiUtils::setPlaceholderText(m_listWidget, tr("No new updates"));
         return;
     }
 

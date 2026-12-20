@@ -55,7 +55,7 @@ void ExtensionManagerView::setupUi()
 {
     QVBoxLayout *layout = new QVBoxLayout(this);
 
-    QLabel *titleLabel = new QLabel("Extensions", this);
+    QLabel *titleLabel = new QLabel(tr("Extensions"), this);
     titleLabel->setStyleSheet(QStringLiteral("font-size: 20px; font-weight: bold; color: %1; padding: 10px;")
         .arg(ThemeManager::instance().colors().onBackground.name()));
     layout->addWidget(titleLabel);
@@ -63,13 +63,13 @@ void ExtensionManagerView::setupUi()
     // Repo management
     QHBoxLayout *repoLayout = new QHBoxLayout();
     m_repoUrlEdit = new QLineEdit(this);
-    m_repoUrlEdit->setPlaceholderText("Enter repository URL...");
+    m_repoUrlEdit->setPlaceholderText(tr("Enter repository URL..."));
     m_repoUrlEdit->setStyleSheet(QStringLiteral(
         "padding: 8px; background-color: %1; color: %2; border-radius: 4px;")
         .arg(ThemeManager::instance().colors().surfaceContainerHigh.name(),
              ThemeManager::instance().colors().onSurface.name()));
 
-    QPushButton *addRepoBtn = new QPushButton("Add Repo", this);
+    QPushButton *addRepoBtn = new QPushButton(tr("Add Repo"), this);
     addRepoBtn->setStyleSheet(QStringLiteral(
         "padding: 8px 15px; background-color: %1; color: %2; font-weight: bold; border-radius: 4px;")
         .arg(ThemeManager::instance().colors().primary.name(),
@@ -85,25 +85,26 @@ void ExtensionManagerView::setupUi()
     // sheet hardcoded Nord-dark background/text).
     QHBoxLayout *listHeader = new QHBoxLayout();
     m_headerLabel = new QLabel(this);
+    m_headerLabel->setObjectName("availableHeader");
     // May outgrow a narrow window once a repository is reported unreachable:
     // clip rather than widen the layout
     m_headerLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     listHeader->addWidget(m_headerLabel);
     listHeader->addStretch();
 
-    m_refreshBtn = new QPushButton("Refresh", this);
+    m_refreshBtn = new QPushButton(tr("Refresh"), this);
     m_refreshBtn->setObjectName("refreshButton");
-    m_refreshBtn->setToolTip("Fetch the repositories' extension lists again");
+    m_refreshBtn->setToolTip(tr("Fetch the repositories' extension lists again"));
     connect(m_refreshBtn, &QPushButton::clicked, this, &ExtensionManagerView::reloadIndex);
     listHeader->addWidget(m_refreshBtn);
 
-    m_installAllBtn = new QPushButton("Install All", this);
-    m_installAllBtn->setToolTip("Install every extension that is not installed yet");
+    m_installAllBtn = new QPushButton(tr("Install All"), this);
+    m_installAllBtn->setToolTip(tr("Install every extension that is not installed yet"));
     connect(m_installAllBtn, &QPushButton::clicked, this, &ExtensionManagerView::onInstallAllClicked);
     listHeader->addWidget(m_installAllBtn);
 
-    m_updateAllBtn = new QPushButton("Update All", this);
-    m_updateAllBtn->setToolTip("Update every extension with a newer index version");
+    m_updateAllBtn = new QPushButton(tr("Update All"), this);
+    m_updateAllBtn->setToolTip(tr("Update every extension with a newer index version"));
     connect(m_updateAllBtn, &QPushButton::clicked, this, &ExtensionManagerView::onUpdateAllClicked);
     listHeader->addWidget(m_updateAllBtn);
 
@@ -122,7 +123,9 @@ void ExtensionManagerView::setupUi()
         long long indexCode = item->data(CodeRole).toLongLong();
         QString name = item->data(NameRole).toString();
 
-        if (QMessageBox::question(this, "Install Extension", "Do you want to install " + name + "?") == QMessageBox::Yes) {
+        if (QMessageBox::question(this, tr("Install Extension"),
+                                  tr("Do you want to install %1?").arg(name)) ==
+            QMessageBox::Yes) {
             installPkg(pkgName, downloadUrl, indexCode, /*quiet=*/false);
         }
     });
@@ -157,9 +160,11 @@ void ExtensionManagerView::installPkg(const QString& pkg, const QString& url, lo
             }
         }
         if (ok && !quiet)
-            QMessageBox::information(this, "Success", "Extension installed. It is available immediately in Browse > Sources.");
+            QMessageBox::information(
+                this, tr("Success"),
+                tr("Extension installed. It is available immediately in Browse > Sources."));
         else if (!ok && !quiet)
-            QMessageBox::warning(this, "Install Failed",
+            QMessageBox::warning(this, tr("Install Failed"),
                                  QStringLiteral("Could not install %1: %2")
                                      .arg(pkg, reply->errorString()));
         reply->deleteLater();
@@ -179,10 +184,10 @@ void ExtensionManagerView::onInstallAllClicked()
                       item->data(CodeRole).toLongLong()});
     }
     if (items.isEmpty()) {
-        QMessageBox::information(this, "Install All", "Everything is already installed.");
+        QMessageBox::information(this, tr("Install All"), tr("Everything is already installed."));
         return;
     }
-    if (QMessageBox::question(this, "Install All",
+    if (QMessageBox::question(this, tr("Install All"),
                               QStringLiteral("Install %1 extension(s)?").arg(items.size()),
                               QMessageBox::Yes | QMessageBox::No) != QMessageBox::Yes)
         return;
@@ -201,10 +206,10 @@ void ExtensionManagerView::onUpdateAllClicked()
         items.append({pkg, item->data(UrlRole).toString(), indexCode});
     }
     if (items.isEmpty()) {
-        QMessageBox::information(this, "Update All", "No updates available.");
+        QMessageBox::information(this, tr("Update All"), tr("No updates available."));
         return;
     }
-    if (QMessageBox::question(this, "Update All",
+    if (QMessageBox::question(this, tr("Update All"),
                               QStringLiteral("Update %1 extension(s)?").arg(items.size()),
                               QMessageBox::Yes | QMessageBox::No) != QMessageBox::Yes)
         return;
@@ -244,11 +249,13 @@ void ExtensionManagerView::finishBatch()
     m_updateAllBtn->setEnabled(true);
     renderList();
 
-    QString summary = QStringLiteral("Installed %1 extension(s)").arg(m_batchOk);
+    QString summary = tr("Installed %n extension(s)", "", m_batchOk);
     if (m_batchFailed > 0)
-        summary += QStringLiteral(", %1 failed").arg(m_batchFailed);
+        summary += tr(", %n failed", "", m_batchFailed);
     summary += QStringLiteral(". They are available immediately in Browse > Sources.");
-    QMessageBox::information(this, m_batchFailed > 0 ? "Batch Finished (with errors)" : "Batch Finished", summary);
+    QMessageBox::information(
+        this, m_batchFailed > 0 ? tr("Batch Finished (with errors)") : tr("Batch Finished"),
+        summary);
 }
 
 void ExtensionManagerView::onAddRepoClicked()
@@ -313,18 +320,19 @@ void ExtensionManagerView::finishReload()
 void ExtensionManagerView::updateHeader()
 {
     const int repos = ExtensionRepoManager::instance().getRepos().size();
-    QString text = "Available Extensions";
+    // One message per state, so each can be written the way its language wants.
+    // %n is the count Qt's plural forms are picked by, and is filled in by
+    // translate() itself; %1 and %2 are for arg().
+    QString text;
     if (repos == 0) {
-        text += ": add a repository above";
+        text = tr("Available Extensions: add a repository above");
     } else if (m_pendingRepos > 0) {
-        text += ": updating...";
+        text = tr("Available Extensions: updating…");
     } else {
-        text += QStringLiteral(": %1 %2").arg(m_entries.size()).arg(m_entries.size() == 1 ? "extension" : "extensions");
-        if (m_updatedAt.isValid())
-            text += QStringLiteral(" · updated %1").arg(m_updatedAt.toString("hh:mm AP"));
+        text = tr("%n extension(s) available · updated %1", "", m_entries.size())
+                   .arg(m_updatedAt.toString("hh:mm AP"));
         if (m_failedRepos > 0)
-            text += QStringLiteral(" · %1 %2 unreachable")
-                        .arg(m_failedRepos).arg(m_failedRepos == 1 ? "repository" : "repositories");
+            text += " · " + tr("%n repository(ies) unreachable", "", m_failedRepos);
     }
     m_headerLabel->setText(text);
 }
@@ -345,9 +353,9 @@ void ExtensionManagerView::renderList()
             displayName += " (v" + entry.version + ")";
         }
         if (installedCode > 0) {
-            displayName += " · installed";
+            displayName += tr(" · installed");
             if (entry.code > installedCode) {
-                displayName += " — update available";
+                displayName += tr(" — update available");
             }
         }
 
@@ -372,9 +380,9 @@ void ExtensionManagerView::renderList()
             nameLabel->setStyleSheet(QStringLiteral("color: %1;") // accent marks a trusted extension
     .arg(ThemeManager::instance().colors().primary.name()));
         }
-        QPushButton *trustBtn = new QPushButton(isTrusted ? "Untrust" : "Trust", row);
+        QPushButton *trustBtn = new QPushButton(isTrusted ? tr("Untrust") : tr("Trust"), row);
         trustBtn->setCursor(Qt::PointingHandCursor);
-        trustBtn->setToolTip("Trusted extensions may fetch from hosts other than their site");
+        trustBtn->setToolTip(tr("Trusted extensions may fetch from hosts other than their site"));
         trustBtn->setMinimumSize(112, 36); // keep the row stable and easy to click across Trust/Untrust text
         QFont btnFont = trustBtn->font();
         btnFont.setPointSize(10);
@@ -415,7 +423,8 @@ void ExtensionManagerView::onCustomContextMenuRequested(const QPoint& pos)
     // menu is parented to the view, not to the list items).
     QMenu *menu = new QMenu(this);
     menu->setAttribute(Qt::WA_DeleteOnClose);
-    QAction *trustAction = menu->addAction(isTrusted ? "Untrust Extension" : "Trust Extension");
+    QAction *trustAction = menu->addAction(isTrusted ? tr("Untrust Extension")
+                                                     : tr("Trust Extension"));
     connect(menu, &QMenu::triggered, menu, [this, pkg, isTrusted, trustAction](QAction *a) {
         if (a == trustAction) {
             ExtensionManager::instance().setTrusted(pkg, !isTrusted);
