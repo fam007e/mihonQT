@@ -9,6 +9,7 @@ on:
     branches: [ "main" ]
     paths:
       - 'src/**'
+      - 'tests/**'
       - 'CMakeLists.txt'
       - 'vcpkg.json'
       - 'cmake/**'
@@ -18,6 +19,7 @@ on:
     branches: [ "main" ]
     paths:
       - 'src/**'
+      - 'tests/**'
       - 'CMakeLists.txt'
       - 'vcpkg.json'
       - 'cmake/**'
@@ -128,6 +130,22 @@ jobs:
       run: |
         cmake -B build -S . -DCMAKE_PREFIX_PATH=$(brew --prefix qt)
         cmake --build build --config Release
+
+    # --- Tests ---
+    # The updater does something different on every platform — a registry
+    # lookup on Windows, an app bundle on macOS, an AppImage on Linux — and it
+    # replaces the files the app is running from. The rest of the suite runs
+    # on Linux only (memory_safety.yml); these are the tests that have to be
+    # seen passing where that code actually runs.
+    - name: Windows - Qt on PATH for the test programs
+      if: matrix.os == 'windows-latest'
+      shell: pwsh
+      run: Add-Content $env:GITHUB_PATH "$env:Qt6_DIR\bin"
+
+    - name: Updater tests
+      env:
+        QT_QPA_PLATFORM: offscreen
+      run: ctest --test-dir build -C Release --output-on-failure -R "test_update_"
 
     # --- Artifacts ---
     - name: Upload Artifact

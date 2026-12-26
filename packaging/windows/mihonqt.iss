@@ -25,6 +25,10 @@ ArchitecturesInstallIn64BitMode=x64compatible
 ; MihonQT.exe via the .rc — shortcuts and Add/Remove Programs inherit it.
 SetupIconFile=mihonqt.ico
 UninstallDisplayIcon={app}\MihonQT.exe
+; When Setup closes a running MihonQT to replace its files, the Restart
+; Manager would start it again afterwards — and so would the updater's [Run]
+; entry below. One relaunch is enough; the entry decides.
+RestartApplications=no
 ; The portable zip remains the escape hatch for users who want a green folder.
 
 [Tasks]
@@ -42,3 +46,14 @@ Name: "{autodesktop}\MihonQT"; Filename: "{app}\MihonQT.exe"; Tasks: desktopicon
 [Run]
 Filename: "{app}\MihonQT.exe"; Description: "Launch MihonQT"; \
     Flags: nowait postinstall skipifsilent
+; The in-app updater starts Setup silently with /RELAUNCH=1 and then quits.
+; This entry starts the new version once the files are in place.
+Filename: "{app}\MihonQT.exe"; Flags: nowait; Check: RelaunchRequested
+
+[Code]
+// {param:NAME|default} reads a custom /NAME=value switch. Only the updater
+// passes this one.
+function RelaunchRequested(Param: String): Boolean;
+begin
+  Result := ExpandConstant('{param:RELAUNCH|0}') = '1';
+end;

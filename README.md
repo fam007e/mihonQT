@@ -45,8 +45,10 @@ experience for Linux, Windows and macOS.
 - **🌗 Reader Color Filters & Presets:** Grayscale / Invert / Warm page
   filters with one-tap presets (Day, Dim, Night, Sepia) plus custom
   brightness; `F11` fullscreen while reading.
-- **⬆️ Update Checks:** Daily silent check plus manual "Check for updates"
-  against GitHub Releases.
+- **⬆️ In-App Updates:** A daily check plus "Check for updates" in More. A
+  new release is downloaded, checked against the release's published SHA-256
+  and installed on restart for the Windows installer, `MihonQT.app` on macOS
+  and the AppImage; other installs open the releases page.
 - **🔗 Tracking Services:** Full integration with **AniList**, **MyAnimeList**,
   and **MangaUpdates**. Auto-syncs progress upon reading, supports ratings/scores,
   reading status, and pre-fills progress from local history.

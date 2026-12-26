@@ -213,3 +213,20 @@ This was a known deadlock issue that has been fixed. Please ensure you are runni
 
 ### My extensions are not loading.
 Check the **Data Directory** in settings to ensure the extensions are located in the correct folder. You can also try restarting the application.
+
+### "Check for updates" only opens the releases page. Why?
+The updater only replaces an installation it recognises: the Windows
+installer's, a `MihonQT.app` bundle, or an AppImage. Anything else — a
+package manager's (`.deb`, `.rpm`, `pacman`), or a portable zip unpacked by
+hand — is updated the way it was installed, because replacing its files
+behind the package manager's back would leave it describing files that are
+no longer there. On macOS the app also has to sit in a folder your user may
+change: `/Applications` for an administrator, or your home folder.
+
+### How does the in-app updater decide a download may be installed?
+It refuses to install anything that the release's `SHA256SUMS` does not
+list. The file is hashed while it downloads and compared with the published
+checksum; if the two differ, or fewer bytes arrive than the release
+announced, the download is discarded and nothing is installed. The download
+address is built here from the release's tag rather than read from GitHub's
+answer, so a tampered answer cannot send the updater anywhere else.

@@ -25,6 +25,7 @@ signals:
     void dataStorageRequested();
     void aboutRequested();
     void helpRequested();
+    void checkUpdatesRequested();
     void incognitoChanged(bool enabled);
     void downloadedOnlyChanged(bool enabled);
     void backRequested();
