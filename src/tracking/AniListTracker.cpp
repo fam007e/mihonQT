@@ -74,7 +74,7 @@ void AniListTracker::login(const QString& authCode)
 
             emit loginSuccess();
         } else {
-            emit loginFailed("Failed to get user info");
+            emit loginFailed(tr("Failed to get user info"));
         }
     });
 }
@@ -159,7 +159,7 @@ void AniListTracker::unbind(long localMangaId)
 void AniListTracker::update(long localMangaId, int chaptersRead, int status, float score)
 {
     if (!m_bindings.contains(localMangaId)) {
-        emit error("Manga not bound to AniList");
+        emit error(tr("Manga not bound to AniList"));
         return;
     }
 
@@ -190,7 +190,7 @@ void AniListTracker::update(long localMangaId, int chaptersRead, int status, flo
             settings.setValue(QString("tracking/anilist_entry_score_%1").arg(localMangaId), score);
             emit updateSuccess(localMangaId);
         } else {
-            emit error("Failed to update AniList");
+            emit error(tr("Failed to update AniList"));
         }
     });
 }

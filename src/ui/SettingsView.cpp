@@ -903,7 +903,7 @@ void SettingsView::createDataStoragePage() {
   connect(m_createBackupButton, &QPushButton::clicked, this, [this]() {
     QString path = QFileDialog::getSaveFileName(
         this, tr("Create Backup"), BackupManager::getDefaultBackupPath(),
-        "JSON Files (*.json)");
+        tr("JSON Files (*.json)"));
     if (!path.isEmpty()) {
       if (BackupManager::instance().exportBackup(path)) {
         QMessageBox::information(this, tr("Success"),
@@ -918,7 +918,7 @@ void SettingsView::createDataStoragePage() {
   connect(m_restoreBackupButton, &QPushButton::clicked, this, [this]() {
     QString path = QFileDialog::getOpenFileName(
         this, tr("Restore Backup"), BackupManager::getDefaultBackupPath(),
-        "JSON Files (*.json)");
+        tr("JSON Files (*.json)"));
     if (!path.isEmpty()) {
       if (BackupManager::instance().importBackup(path)) {
         QMessageBox::information(this, tr("Success"),

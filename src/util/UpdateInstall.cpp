@@ -54,7 +54,8 @@ bool startAfterExit(qint64 pid, const QStringList &lines, QString *error)
     QTemporaryFile script;
     script.setAutoRemove(false); // the script removes itself when it has run
     if (!script.open()) {
-        *error = QStringLiteral("The update could not be handed over: no temporary file could be written.");
+        *error = QCoreApplication::translate("UpdateInstall",
+                    "The update could not be handed over: no temporary file could be written.");
         return false;
     }
     QString text = "#!/bin/sh\n"
@@ -73,8 +74,9 @@ bool startAfterExit(qint64 pid, const QStringList &lines, QString *error)
     helper.setStandardOutputFile(QProcess::nullDevice());
     helper.setStandardErrorFile(QProcess::nullDevice());
     if (!helper.startDetached()) {
-        *error = QStringLiteral("The new version is in place, but could not be started on its own: ")
-                 + helper.errorString();
+        *error = QCoreApplication::translate("UpdateInstall",
+                    "The new version is in place, but could not be started on its own: %1")
+                     .arg(helper.errorString());
         QFile::remove(script.fileName());
         return false;
     }
@@ -108,14 +110,16 @@ QString stageFile(const QString &file, const QString &target, QString *error)
     const QString staged = target + ".new";
     QFile::remove(staged); // left behind by an earlier attempt
     if (!QFile::copy(file, staged)) {
-        *error = QStringLiteral("The new version could not be copied next to the running one.");
+        *error = QCoreApplication::translate("UpdateInstall",
+                    "The new version could not be copied next to the running one.");
         return QString();
     }
     if (!QFile::setPermissions(staged, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner
                                            | QFile::ReadGroup | QFile::ExeGroup
                                            | QFile::ReadOther | QFile::ExeOther)) {
         QFile::remove(staged);
-        *error = QStringLiteral("The new version could not be made runnable.");
+        *error = QCoreApplication::translate("UpdateInstall",
+                    "The new version could not be made runnable.");
         return QString();
     }
     return staged;
@@ -129,7 +133,8 @@ QString stageBundle(const QString &file, const QString &bundle, qint64 pid, QStr
     const QString folder = running.dir().filePath(".mihonqt-update-" + QString::number(pid));
     QDir(folder).removeRecursively(); // left behind by an earlier attempt
     if (!QDir().mkpath(folder)) {
-        *error = QStringLiteral("The new version could not be unpacked next to the running one.");
+        *error = QCoreApplication::translate("UpdateInstall",
+                    "The new version could not be unpacked next to the running one.");
         return QString();
     }
 
@@ -139,14 +144,16 @@ QString stageBundle(const QString &file, const QString &bundle, qint64 pid, QStr
         || ditto.exitCode() != 0) {
         ditto.kill();
         ditto.waitForFinished();
-        *error = QStringLiteral("The downloaded archive could not be unpacked.");
+        *error = QCoreApplication::translate("UpdateInstall",
+                    "The downloaded archive could not be unpacked.");
         QDir(folder).removeRecursively();
         return QString();
     }
 
     const QString found = findBundle(folder, 1);
     if (found.isEmpty()) {
-        *error = QStringLiteral("The downloaded archive holds no app bundle.");
+        *error = QCoreApplication::translate("UpdateInstall",
+                    "The downloaded archive holds no app bundle.");
         QDir(folder).removeRecursively();
         return QString();
     }
@@ -156,7 +163,8 @@ QString stageBundle(const QString &file, const QString &bundle, qint64 pid, QStr
     // pointing at it.
     const QString staged = QDir(folder).filePath(running.fileName());
     if (QDir::cleanPath(found) != QDir::cleanPath(staged) && !QDir().rename(found, staged)) {
-        *error = QStringLiteral("The downloaded app bundle could not be moved into place.");
+        *error = QCoreApplication::translate("UpdateInstall",
+                    "The downloaded app bundle could not be moved into place.");
         QDir(folder).removeRecursively();
         return QString();
     }
@@ -172,12 +180,14 @@ bool putInPlace(const QString &staged, const QString &target, const QString &asi
 {
     if (QFileInfo(target).isDir()) {
         if (!QDir().rename(target, aside)) {
-            *error = QStringLiteral("The running app could not be moved aside.");
+            *error = QCoreApplication::translate("UpdateInstall",
+                    "The running app could not be moved aside.");
             return false;
         }
         if (!QDir().rename(staged, target)) {
             QDir().rename(aside, target);
-            *error = QStringLiteral("The new version could not be moved into place.");
+            *error = QCoreApplication::translate("UpdateInstall",
+                    "The new version could not be moved into place.");
             return false;
         }
         return true;
@@ -192,7 +202,8 @@ bool putInPlace(const QString &staged, const QString &target, const QString &asi
     QFile::remove(target);
     if (!QFile::rename(staged, target)) {
 #endif
-        *error = QStringLiteral("The new version could not be moved into place.");
+        *error = QCoreApplication::translate("UpdateInstall",
+                    "The new version could not be moved into place.");
         return false;
     }
     return true;
@@ -301,7 +312,8 @@ QStringList installerArguments()
 
 QString manualUpdateMessage()
 {
-    return QStringLiteral("This copy of MihonQT is updated from the releases page.");
+    return QCoreApplication::translate("UpdateInstall",
+        "This copy of MihonQT is updated from the releases page.");
 }
 
 bool installAt(InstallMethod method, const QString &target, const QString &file, qint64 pid, QString *error)
@@ -311,7 +323,8 @@ bool installAt(InstallMethod method, const QString &target, const QString &file,
         return false;
     }
     if (!QFileInfo::exists(file)) {
-        *error = QStringLiteral("The downloaded file is no longer there. Check for updates again.");
+        *error = QCoreApplication::translate("UpdateInstall",
+                    "The downloaded file is no longer there. Check for updates again.");
         return false;
     }
 
@@ -321,7 +334,8 @@ bool installAt(InstallMethod method, const QString &target, const QString &file,
         // /RELAUNCH=1 — starts the new version when it is done.
         if (QProcess::startDetached(file, installerArguments(), QFileInfo(file).absolutePath()))
             return true;
-        *error = QStringLiteral("The installer could not be started.");
+        *error = QCoreApplication::translate("UpdateInstall",
+                    "The installer could not be started.");
         return false;
     }
 

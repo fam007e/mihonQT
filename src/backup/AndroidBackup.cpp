@@ -1,4 +1,5 @@
 #include "AndroidBackup.h"
+#include <QCoreApplication>
 #include <QFile>
 #include <QtGlobal>
 #include <QtEndian>
@@ -239,7 +240,8 @@ bool parseAndroidBackup(const QString &filePath, AndroidBackupData &out, QString
 {
     QFile probe(filePath);
     if (!probe.open(QIODevice::ReadOnly)) {
-        error = QStringLiteral("Could not open backup file: %1").arg(probe.errorString());
+        error = QCoreApplication::translate("AndroidBackup",
+                    "Could not open backup file: %1").arg(probe.errorString());
         return false;
     }
     const QByteArray magic = probe.peek(2);
@@ -249,19 +251,22 @@ bool parseAndroidBackup(const QString &filePath, AndroidBackupData &out, QString
     if (magic.size() >= 2 && static_cast<quint8>(magic[0]) == 0x1F && static_cast<quint8>(magic[1]) == 0x8B) {
         QuaGzipFile gz(filePath);
         if (!gz.open(QIODevice::ReadOnly)) {
-            error = QStringLiteral("Could not decompress backup: %1").arg(gz.errorString());
+            error = QCoreApplication::translate("AndroidBackup",
+                        "Could not decompress backup: %1").arg(gz.errorString());
             return false;
         }
         payload = gz.readAll();
         gz.close();
     } else if (!magic.isEmpty() && magic[0] == '{') {
-        error = QStringLiteral("JSON backups are not supported; use a .tachibk backup from Mihon.");
+        error = QCoreApplication::translate("AndroidBackup",
+                    "JSON backups are not supported; use a .tachibk backup from Mihon.");
         return false;
     } else {
         // Raw (uncompressed) protobuf — tolerated like Mihon's own decoder.
         QFile f(filePath);
         if (!f.open(QIODevice::ReadOnly)) {
-            error = QStringLiteral("Could not open backup file: %1").arg(f.errorString());
+            error = QCoreApplication::translate("AndroidBackup",
+                        "Could not open backup file: %1").arg(f.errorString());
             return false;
         }
         payload = f.readAll();
@@ -269,16 +274,17 @@ bool parseAndroidBackup(const QString &filePath, AndroidBackupData &out, QString
     }
 
     if (payload.isEmpty()) {
-        error = QStringLiteral("Backup file is empty.");
+        error = QCoreApplication::translate("AndroidBackup", "Backup file is empty.");
         return false;
     }
 
     if (!parseProtobuf(payload, out)) {
-        error = QStringLiteral("Backup file is corrupt (invalid protobuf data).");
+        error = QCoreApplication::translate("AndroidBackup",
+                    "Backup file is corrupt (invalid protobuf data).");
         return false;
     }
     if (out.mangas.isEmpty()) {
-        error = QStringLiteral("Backup contains no manga entries.");
+        error = QCoreApplication::translate("AndroidBackup", "Backup contains no manga entries.");
         return false;
     }
     return true;

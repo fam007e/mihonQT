@@ -2,6 +2,99 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="bn" sourcelanguage="en">
 <context>
+    <name>AndroidBackup</name>
+    <message>
+        <source>Could not open backup file: %1</source>
+        <translation>ব্যাকআপ ফাইল খোলা যায়নি: %1</translation>
+    </message>
+    <message>
+        <source>Could not decompress backup: %1</source>
+        <translation>ব্যাকআপ ডিকমপ্রেস করা যায়নি: %1</translation>
+    </message>
+    <message>
+        <source>JSON backups are not supported; use a .tachibk backup from Mihon.</source>
+        <translation>JSON ব্যাকআপ সমর্থিত নয়; Mihon-এর একটি .tachibk ব্যাকআপ ব্যবহার করুন।</translation>
+    </message>
+    <message>
+        <source>Backup file is empty.</source>
+        <translation>ব্যাকআপ ফাইল খালি।</translation>
+    </message>
+    <message>
+        <source>Backup file is corrupt (invalid protobuf data).</source>
+        <translation>ব্যাকআপ ফাইল নষ্ট (অবৈধ protobuf ডেটা)।</translation>
+    </message>
+    <message>
+        <source>Backup contains no manga entries.</source>
+        <translation>ব্যাকআপে কোনো মাঙ্গার এন্ট্রি নেই।</translation>
+    </message>
+</context>
+<context>
+    <name>AniListTracker</name>
+    <message>
+        <source>Failed to get user info</source>
+        <translation>ব্যবহারকারীর তথ্য আনা যায়নি</translation>
+    </message>
+    <message>
+        <source>Manga not bound to AniList</source>
+        <translation>মাঙ্গাটি AniList-এর সঙ্গে যুক্ত নয়</translation>
+    </message>
+    <message>
+        <source>Failed to update AniList</source>
+        <translation>AniList আপডেট করা যায়নি</translation>
+    </message>
+</context>
+<context>
+    <name>BackupManager</name>
+    <message>
+        <source>Could not open file for writing: %1</source>
+        <translation>লেখার জন্য ফাইল খোলা যায়নি: %1</translation>
+    </message>
+    <message>
+        <source>Exporting manga...</source>
+        <translation>মাঙ্গা এক্সপোর্ট হচ্ছে…</translation>
+    </message>
+    <message>
+        <source>Exporting categories...</source>
+        <translation>ক্যাটাগরি এক্সপোর্ট হচ্ছে…</translation>
+    </message>
+    <message>
+        <source>Exporting chapters...</source>
+        <translation>অধ্যায় এক্সপোর্ট হচ্ছে…</translation>
+    </message>
+    <message>
+        <source>Exporting history...</source>
+        <translation>ইতিহাস এক্সপোর্ট হচ্ছে…</translation>
+    </message>
+    <message>
+        <source>Could not open file: %1</source>
+        <translation>ফাইল খোলা যায়নি: %1</translation>
+    </message>
+    <message>
+        <source>Invalid JSON: %1</source>
+        <translation>অবৈধ JSON: %1</translation>
+    </message>
+    <message>
+        <source>Invalid backup format: missing metadata</source>
+        <translation>ব্যাকআপের বিন্যাস অবৈধ: মেটাডেটা নেই</translation>
+    </message>
+    <message>
+        <source>Importing categories...</source>
+        <translation>ক্যাটাগরি ইমপোর্ট হচ্ছে…</translation>
+    </message>
+    <message>
+        <source>Importing manga...</source>
+        <translation>মাঙ্গা ইমপোর্ট হচ্ছে…</translation>
+    </message>
+    <message>
+        <source>Importing chapters...</source>
+        <translation>অধ্যায় ইমপোর্ট হচ্ছে…</translation>
+    </message>
+    <message>
+        <source>Importing history...</source>
+        <translation>ইতিহাস ইমপোর্ট হচ্ছে…</translation>
+    </message>
+</context>
+<context>
     <name>CategoryEditDialog</name>
     <message>
         <source>Edit Categories</source>
@@ -140,6 +233,21 @@
     <message>
         <source>Cancel all downloads in queue?</source>
         <translation>কিউতে থাকা সব ডাউনলোড বাতিল করুন?</translation>
+    </message>
+</context>
+<context>
+    <name>ExtensionManager</name>
+    <message>
+        <source>Failed to fetch repository %1: %2</source>
+        <translation>রিপোজিটরি %1 আনা যায়নি: %2</translation>
+    </message>
+    <message>
+        <source>Failed to save extension to disk.</source>
+        <translation>এক্সটেনশন ডিস্কে সংরক্ষণ করা যায়নি।</translation>
+    </message>
+    <message>
+        <source>Failed to download extension: %1</source>
+        <translation>এক্সটেনশন ডাউনলোড করা যায়নি: %1</translation>
     </message>
 </context>
 <context>
@@ -415,10 +523,21 @@
     </message>
 </context>
 <context>
+    <name>LocalSource</name>
+    <message>
+        <source>Local source</source>
+        <translation>লোকাল সোর্স</translation>
+    </message>
+</context>
+<context>
     <name>MainWindow</name>
     <message>
         <source>Database Error</source>
         <translation>ডেটাবেস ত্রুটি</translation>
+    </message>
+    <message>
+        <source>Could not open the database. The application will now exit.</source>
+        <translation>ডেটাবেস খোলা যায়নি। অ্যাপটি এখন বন্ধ হয়ে যাবে।</translation>
     </message>
     <message>
         <source>Failed to establish database connection.</source>
@@ -510,6 +629,22 @@
     <message>
         <source>Unknown</source>
         <translation>অজানা</translation>
+    </message>
+    <message>
+        <source>now</source>
+        <translation>এখন</translation>
+    </message>
+    <message>
+        <source>%1m</source>
+        <translation>%1 মিনি.</translation>
+    </message>
+    <message>
+        <source>%1h</source>
+        <translation>%1 ঘণ্টা</translation>
+    </message>
+    <message>
+        <source>%1d</source>
+        <translation>%1 দিন</translation>
     </message>
     <message>
         <source>←</source>
@@ -661,6 +796,21 @@
     </message>
 </context>
 <context>
+    <name>MangaUpdatesTracker</name>
+    <message>
+        <source>Invalid response from MangaUpdates: %1</source>
+        <translation>MangaUpdates থেকে অবৈধ উত্তর: %1</translation>
+    </message>
+    <message>
+        <source>Manga not bound to MangaUpdates</source>
+        <translation>মাঙ্গাটি MangaUpdates-এর সঙ্গে যুক্ত নয়</translation>
+    </message>
+    <message>
+        <source>Not logged in to MangaUpdates</source>
+        <translation>MangaUpdates-এ লগইন নেই</translation>
+    </message>
+</context>
+<context>
     <name>MoreView</name>
     <message>
         <source>Downloaded only</source>
@@ -717,6 +867,21 @@
     <message>
         <source>Donate</source>
         <translation>দান করুন</translation>
+    </message>
+</context>
+<context>
+    <name>MyAnimeListTracker</name>
+    <message>
+        <source>Failed to parse token response</source>
+        <translation>টোকেনের উত্তর পার্স করা যায়নি</translation>
+    </message>
+    <message>
+        <source>Manga not bound to MyAnimeList</source>
+        <translation>মাঙ্গাটি MyAnimeList-এর সঙ্গে যুক্ত নয়</translation>
+    </message>
+    <message>
+        <source>Not logged in to MyAnimeList</source>
+        <translation>MyAnimeList-এ লগইন নেই</translation>
     </message>
 </context>
 <context>
@@ -1520,6 +1685,10 @@ No previous chapter</source>
 %1</translation>
     </message>
     <message>
+        <source>JSON Files (*.json)</source>
+        <translation>JSON ফাইল (*.json)</translation>
+    </message>
+    <message>
         <source>Backup created successfully at:
 %1</source>
         <translation>ব্যাকআপ সফলভাবে তৈরি হয়েছে:
@@ -2080,6 +2249,25 @@ You can now adjust status, chapters read, or score and click &apos;Update Progre
     </message>
 </context>
 <context>
+    <name>UiUtils</name>
+    <message>
+        <source>just now</source>
+        <translation>এইমাত্র</translation>
+    </message>
+    <message>
+        <source>%1 min ago</source>
+        <translation>%1 মিনিট আগে</translation>
+    </message>
+    <message>
+        <source>%1 hours ago</source>
+        <translation>%1 ঘণ্টা আগে</translation>
+    </message>
+    <message>
+        <source>%1 days ago</source>
+        <translation>%1 দিন আগে</translation>
+    </message>
+</context>
+<context>
     <name>UpdateDialog</name>
     <message>
         <source>%L1 MB</source>
@@ -2172,6 +2360,61 @@ You can now adjust status, chapters read, or score and click &apos;Update Progre
     <message>
         <source>Close</source>
         <translation>বন্ধ করুন</translation>
+    </message>
+</context>
+<context>
+    <name>UpdateInstall</name>
+    <message>
+        <source>The update could not be handed over: no temporary file could be written.</source>
+        <translation>আপডেটটি হস্তান্তর করা যায়নি: কোনো অস্থায়ী ফাইল লেখা যায়নি।</translation>
+    </message>
+    <message>
+        <source>The new version is in place, but could not be started on its own: %1</source>
+        <translation>নতুন সংস্করণ জায়গায় আছে, কিন্তু নিজে থেকে চালু করা যায়নি: %1</translation>
+    </message>
+    <message>
+        <source>The new version could not be copied next to the running one.</source>
+        <translation>নতুন সংস্করণটি চলমানটির পাশে কপি করা যায়নি।</translation>
+    </message>
+    <message>
+        <source>The new version could not be made runnable.</source>
+        <translation>নতুন সংস্করণটি চালুযোগ্য করা যায়নি।</translation>
+    </message>
+    <message>
+        <source>The new version could not be unpacked next to the running one.</source>
+        <translation>নতুন সংস্করণটি চলমানটির পাশে আনপ্যাক করা যায়নি।</translation>
+    </message>
+    <message>
+        <source>The downloaded archive could not be unpacked.</source>
+        <translation>ডাউনলোড করা আর্কাইভ আনপ্যাক করা যায়নি।</translation>
+    </message>
+    <message>
+        <source>The downloaded archive holds no app bundle.</source>
+        <translation>ডাউনলোড করা আর্কাইভে কোনো অ্যাপ বান্ডেল নেই।</translation>
+    </message>
+    <message>
+        <source>The downloaded app bundle could not be moved into place.</source>
+        <translation>ডাউনলোড করা অ্যাপ বান্ডেল জায়গায় সরানো যায়নি।</translation>
+    </message>
+    <message>
+        <source>The running app could not be moved aside.</source>
+        <translation>চলমান অ্যাপটি সরিয়ে রাখা যায়নি।</translation>
+    </message>
+    <message>
+        <source>The new version could not be moved into place.</source>
+        <translation>নতুন সংস্করণটি জায়গায় সরানো যায়নি।</translation>
+    </message>
+    <message>
+        <source>This copy of MihonQT is updated from the releases page.</source>
+        <translation>MihonQT-এর এই কপি রিলিজের পাতা থেকে আপডেট হয়।</translation>
+    </message>
+    <message>
+        <source>The downloaded file is no longer there. Check for updates again.</source>
+        <translation>ডাউনলোড করা ফাইলটি আর নেই। আবার আপডেট খুঁজে দেখুন।</translation>
+    </message>
+    <message>
+        <source>The installer could not be started.</source>
+        <translation>ইনস্টলার চালু করা যায়নি।</translation>
     </message>
 </context>
 <context>

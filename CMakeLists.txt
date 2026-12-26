@@ -188,6 +188,11 @@ target_include_directories(MihonQT PRIVATE
 #                          lupdate never touches them.
 file(GLOB appTranslationSources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/translations/mihonqt_*.ts")
 file(GLOB qtTranslationSources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/translations/qtbase_*.ts")
+# lupdate reads the sources listed for MihonQT, and none of them is a header:
+# nothing is compiled from one. A message may still live in a header — UiUtils.h
+# writes the ages of History and Updates — so every header is handed to lupdate
+# too. A string it never hears of stays English, and nothing would say so.
+file(GLOB_RECURSE appHeaders CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.h")
 qt_add_lrelease(
     TS_FILES ${appTranslationSources} ${qtTranslationSources}
     QM_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/translations"
@@ -195,6 +200,7 @@ qt_add_lrelease(
 )
 qt_add_lupdate(
     SOURCE_TARGETS MihonQT
+    SOURCES ${appHeaders}
     TS_FILES ${appTranslationSources}
     OPTIONS -no-obsolete -locations none -source-language en
 )

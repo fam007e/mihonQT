@@ -79,7 +79,8 @@ void MangaUpdatesTracker::loginWithCredentials(const QString& username, const QS
 
             emit loginSuccess();
         } else {
-            emit loginFailed("Invalid response from MangaUpdates: " + root["reason"].toString());
+            emit loginFailed(tr("Invalid response from MangaUpdates: %1")
+                                 .arg(root["reason"].toString()));
         }
     });
 }
@@ -167,13 +168,13 @@ void MangaUpdatesTracker::update(long localMangaId, int chaptersRead, int status
         if (savedId > 0) {
             m_bindings[localMangaId] = savedId;
         } else {
-            emit error("Manga not bound to MangaUpdates");
+            emit error(tr("Manga not bound to MangaUpdates"));
             return;
         }
     }
 
     if (m_sessionToken.isEmpty()) {
-        emit error("Not logged in to MangaUpdates");
+        emit error(tr("Not logged in to MangaUpdates"));
         return;
     }
 

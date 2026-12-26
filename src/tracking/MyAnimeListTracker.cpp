@@ -132,7 +132,7 @@ void MyAnimeListTracker::login(const QString& authCode)
 
             emit loginSuccess();
         } else {
-            emit loginFailed("Failed to parse token response");
+            emit loginFailed(tr("Failed to parse token response"));
         }
     });
 }
@@ -226,13 +226,13 @@ void MyAnimeListTracker::update(long localMangaId, int chaptersRead, int status,
         if (savedId > 0) {
             m_bindings[localMangaId] = savedId;
         } else {
-            emit error("Manga not bound to MyAnimeList");
+            emit error(tr("Manga not bound to MyAnimeList"));
             return;
         }
     }
 
     if (m_accessToken.isEmpty()) {
-        emit error("Not logged in to MyAnimeList");
+        emit error(tr("Not logged in to MyAnimeList"));
         return;
     }
 

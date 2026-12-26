@@ -100,10 +100,12 @@ static QString relativeDate(long epochMs)
     QDateTime dt = QDateTime::fromMSecsSinceEpoch(epochMs);
     qint64 secs = dt.secsTo(QDateTime::currentDateTime());
     if (secs < 0) return dt.date().toString("MMM d, yyyy"); // future release
-    if (secs < 60) return "now";
-    if (secs < 3600) return QStringLiteral("%1m").arg(secs / 60);
-    if (secs < 86400) return QStringLiteral("%1h").arg(secs / 3600);
-    if (secs < 86400 * 30) return QStringLiteral("%1d").arg(secs / 86400);
+    if (secs < 60) return QCoreApplication::translate("MangaDetailsView", "now");
+    if (secs < 3600) return QCoreApplication::translate("MangaDetailsView", "%1m").arg(secs / 60);
+    if (secs < 86400)
+        return QCoreApplication::translate("MangaDetailsView", "%1h").arg(secs / 3600);
+    if (secs < 86400 * 30)
+        return QCoreApplication::translate("MangaDetailsView", "%1d").arg(secs / 86400);
     return dt.date().toString("MMM d, yyyy");
 }
 

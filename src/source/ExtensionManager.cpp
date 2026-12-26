@@ -69,7 +69,8 @@ void ExtensionManager::fetchAvailableExtensions(NetworkAccessManager* networkMan
             if (reply->error() == QNetworkReply::NoError) {
                 parseIndex(reply->readAll(), repo);
             } else {
-                emit errorOccurred("Failed to fetch repository " + repo + ": " + reply->errorString());
+                emit errorOccurred(tr("Failed to fetch repository %1: %2")
+                                       .arg(repo, reply->errorString()));
             }
             reply->deleteLater();
             nam->deleteLater();
@@ -181,10 +182,10 @@ void ExtensionManager::installExtension(const RemoteExtension& ext, NetworkAcces
                 file.close();
                 emit extensionInstalled(ext.pkg);
             } else {
-                emit errorOccurred("Failed to save extension to disk.");
+                emit errorOccurred(tr("Failed to save extension to disk."));
             }
         } else {
-            emit errorOccurred("Failed to download extension: " + reply->errorString());
+            emit errorOccurred(tr("Failed to download extension: %1").arg(reply->errorString()));
         }
         reply->deleteLater();
         nam->deleteLater();

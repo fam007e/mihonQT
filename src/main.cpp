@@ -1,4 +1,5 @@
 #include <QApplication>
+#include <QCoreApplication>
 #include <QMessageBox>
 #include <QDebug>
 #include <QtGlobal>
@@ -53,8 +54,12 @@ int main(int argc, char *argv[])
 
     // Initialize the database
     if (!DatabaseManager::instance().openDatabase()) {
-        QMessageBox::critical(nullptr, "Database Error",
-                              "Could not open the database. The application will now exit.");
+        // Filed under MainWindow's context, next to the database failure it
+        // reports the same way: one translation of the title serves both.
+        QMessageBox::critical(nullptr,
+                              QCoreApplication::translate("MainWindow", "Database Error"),
+                              QCoreApplication::translate("MainWindow",
+                                  "Could not open the database. The application will now exit."));
         return 1;
     }
 
