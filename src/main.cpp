@@ -36,7 +36,7 @@ int main(int argc, char *argv[])
             PreferenceManager::instance()
                 .value(Localization::kPreference, Localization::kSystem)
                 .toString(),
-            QLocale::system()),
+            QLocale::system()), // flawfinder: ignore — reads the desktop's locale; runs nothing
         &appTranslator, &widgetTranslator);
     qDebug() << "MihonQT starting. Build Date:" << __DATE__ << "Time:" << __TIME__;
 

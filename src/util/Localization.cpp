@@ -36,9 +36,10 @@ QList<LanguageOption> languageOptions(const QLocale &desktop, const QString &fol
     // it: English whenever nothing translates the desktop's language. That
     // name is taken from Qt's English list, not from a locale — QLocale("en")
     // is the American variety, and would call itself "American English".
-    const QString system = resolveLanguage(kSystem, desktop, folder);
-    const QString spoken = system.isEmpty() ? QLocale::languageToString(QLocale::English)
-                                            : QLocale(system).nativeLanguageName();
+    const QString desktopLanguage = resolveLanguage(kSystem, desktop, folder);
+    const QString spoken =
+        desktopLanguage.isEmpty() ? QLocale::languageToString(QLocale::English)
+                                 : QLocale(desktopLanguage).nativeLanguageName();
     const QString systemName =
         QCoreApplication::translate("Localization", "System language (%1)").arg(spoken);
     options.append({QString::fromLatin1(kSystem), systemName});

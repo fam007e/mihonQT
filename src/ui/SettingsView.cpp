@@ -234,7 +234,7 @@ void SettingsView::createAppearancePage() {
   // Data carries the code the preference stores, never the row's text: the
   // text is a language's name in itself, and differs for every language.
   for (const Localization::LanguageOption &option
-       : Localization::languageOptions(QLocale::system()))
+       : Localization::languageOptions(QLocale::system())) // flawfinder: ignore
     m_languageComboBox->addItem(option.name, option.code);
   // A language that is no longer shipped falls back to the desktop's.
   const QString language = PreferenceManager::instance()
