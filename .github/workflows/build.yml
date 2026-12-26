@@ -10,6 +10,7 @@ on:
     paths:
       - 'src/**'
       - 'tests/**'
+      - 'translations/**'
       - 'CMakeLists.txt'
       - 'vcpkg.json'
       - 'cmake/**'
@@ -20,6 +21,7 @@ on:
     paths:
       - 'src/**'
       - 'tests/**'
+      - 'translations/**'
       - 'CMakeLists.txt'
       - 'vcpkg.json'
       - 'cmake/**'
@@ -161,3 +163,43 @@ jobs:
           build/MihonQT
           build/Release/MihonQT.exe
           build/MihonQT.app
+
+  # The build compiles whatever catalogs are committed, and nothing in it
+  # notices a tr() string that has no entry yet: that string would just stay
+  # English for everyone. So lupdate is run over the sources as committed, and
+  # what it writes has to be what is committed. Both files pass through the
+  # same lconvert first, so the comparison does not hinge on which lupdate
+  # version last wrote the committed one.
+  catalogs:
+    name: Catalogs are current
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v6
+      with:
+        submodules: recursive
+
+    - name: Install dependencies
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y build-essential cmake pkg-config qt6-base-dev qt6-webengine-dev qt6-declarative-dev qt6-5compat-dev qt6-tools-dev qt6-tools-dev-tools libgumbo-dev libwebp-dev libquazip1-qt6-dev
+
+    - name: Collect the strings of the sources
+      run: |
+        cmake -B build -S .
+        cmake --build build --target MihonQT_lupdate
+
+    - name: Compare with the committed catalogs
+      run: |
+        lconvert="$(command -v lconvert || echo /usr/lib/qt6/bin/lconvert)"
+        status=0
+        for catalog in translations/mihonqt_*.ts; do
+          git show "HEAD:$catalog" > committed.ts
+          "$lconvert" -i committed.ts -o committed.norm.ts
+          "$lconvert" -i "$catalog" -o collected.norm.ts
+          if ! cmp --silent committed.norm.ts collected.norm.ts; then
+            echo "::error::$catalog is behind the sources — a string was added or changed without its catalog entry. Build the target MihonQT_lupdate, translate what it added, and commit both."
+            diff -u committed.norm.ts collected.norm.ts | head -60 || true
+            status=1
+          fi
+        done
+        exit $status
