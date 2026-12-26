@@ -47,7 +47,7 @@ void HistoryView::setupUi()
         if (count == 0) return;
         const QMessageBox::StandardButton reply = QMessageBox::question(
             this, tr("Remove History"),
-            QStringLiteral("Remove reading history for %1 selected manga?").arg(count),
+            tr("Remove reading history for %1 selected manga?").arg(count),
             QMessageBox::Yes | QMessageBox::No);
         if (reply != QMessageBox::Yes) return;
         HistoryRepository& repo = DatabaseManager::instance().historyRepository();
@@ -221,7 +221,7 @@ void HistoryView::removeEntry(int index)
 {
     const QMessageBox::StandardButton reply = QMessageBox::question(
         this, tr("Remove History"),
-        QStringLiteral("Remove reading history for \"%1\"?")
+        tr("Remove reading history for \"%1\"?")
             .arg(m_entries[index].mangaTitle),
         QMessageBox::Yes | QMessageBox::No);
     if (reply != QMessageBox::Yes) return;

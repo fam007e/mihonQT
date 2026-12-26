@@ -1049,10 +1049,10 @@ void MangaDetailsView::refreshChapters()
 
     if (m_chapterFilter == All)
         m_chaptersHeaderLabel->setText(
-            QStringLiteral("%1 chapters  ·  %2 read").arg(m_chapters.size()).arg(readCount));
+            tr("%1 chapters  ·  %2 read").arg(m_chapters.size()).arg(readCount));
     else
         m_chaptersHeaderLabel->setText(
-            QStringLiteral("%1 of %2 chapters").arg(shown).arg(m_chapters.size()));
+            tr("%1 of %2 chapters").arg(shown).arg(m_chapters.size()));
 }
 
 void MangaDetailsView::beginChaptersRefresh()
@@ -1070,7 +1070,7 @@ void MangaDetailsView::endChaptersRefresh(int newChapters)
         m_chaptersHeaderLabel->setText(tr("No chapters found"));
     else if (newChapters > 0)
         m_chaptersHeaderLabel->setText(
-            m_chaptersHeaderLabel->text() + QStringLiteral("  ·  +%1 new").arg(newChapters));
+            m_chaptersHeaderLabel->text() + tr("  ·  +%1 new").arg(newChapters));
 }
 
 void MangaDetailsView::setSelectionMode(bool active)

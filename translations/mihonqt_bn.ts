@@ -309,25 +309,37 @@
         <translation>ইনস্টল ব্যর্থ</translation>
     </message>
     <message>
+        <source>Could not install %1: %2</source>
+        <translation>%1 ইনস্টল করা যায়নি: %2</translation>
+    </message>
+    <message>
         <source>Everything is already installed.</source>
         <translation>সবকিছু আগে থেকেই ইনস্টল করা আছে।</translation>
+    </message>
+    <message>
+        <source>Install %1 extension(s)?</source>
+        <translation>%1টি এক্সটেনশন ইনস্টল করতে চান?</translation>
     </message>
     <message>
         <source>No updates available.</source>
         <translation>কোনো আপডেট নেই।</translation>
     </message>
+    <message>
+        <source>Update %1 extension(s)?</source>
+        <translation>%1টি এক্সটেনশন আপডেট করতে চান?</translation>
+    </message>
     <message numerus="yes">
-        <source>Installed %n extension(s)</source>
+        <source>Installed %n extension(s), %1 failed. They are available immediately in Browse &gt; Sources.</source>
         <translation>
-            <numerusform>%nটি এক্সটেনশন ইনস্টল হয়েছে</numerusform>
-            <numerusform>%nটি এক্সটেনশন ইনস্টল হয়েছে</numerusform>
+            <numerusform>%nটি এক্সটেনশন ইনস্টল হয়েছে, %1টি ব্যর্থ। এগুলো সঙ্গে সঙ্গেই ব্রাউজ &gt; সোর্স-এ পাওয়া যাবে।</numerusform>
+            <numerusform>%nটি এক্সটেনশন ইনস্টল হয়েছে, %1টি ব্যর্থ। এগুলো সঙ্গে সঙ্গেই ব্রাউজ &gt; সোর্স-এ পাওয়া যাবে।</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>, %n failed</source>
+        <source>Installed %n extension(s). They are available immediately in Browse &gt; Sources.</source>
         <translation>
-            <numerusform>, %nটি ব্যর্থ</numerusform>
-            <numerusform>, %nটি ব্যর্থ</numerusform>
+            <numerusform>%nটি এক্সটেনশন ইনস্টল হয়েছে। এগুলো সঙ্গে সঙ্গেই ব্রাউজ &gt; সোর্স-এ পাওয়া যাবে।</numerusform>
+            <numerusform>%nটি এক্সটেনশন ইনস্টল হয়েছে। এগুলো সঙ্গে সঙ্গেই ব্রাউজ &gt; সোর্স-এ পাওয়া যাবে।</numerusform>
         </translation>
     </message>
     <message>
@@ -455,6 +467,10 @@
         <translation>ইতিহাস মুছুন</translation>
     </message>
     <message>
+        <source>Remove reading history for %1 selected manga?</source>
+        <translation>%1টি নির্বাচিত মাঙ্গার পড়ার ইতিহাস মুছে ফেলবেন?</translation>
+    </message>
+    <message>
         <source>Clear All</source>
         <translation>সব মুছুন</translation>
     </message>
@@ -473,6 +489,10 @@
     <message>
         <source>Clear all history…</source>
         <translation>পুরো ইতিহাস মুছুন…</translation>
+    </message>
+    <message>
+        <source>Remove reading history for &quot;%1&quot;?</source>
+        <translation>&quot;%1&quot;-এর পড়ার ইতিহাস মুছে ফেলবেন?</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -520,6 +540,14 @@
     <message>
         <source>Your library is empty</source>
         <translation>আপনার লাইব্রেরি খালি</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation>সব</translation>
+    </message>
+    <message>
+        <source>Local</source>
+        <translation>লোকাল</translation>
     </message>
 </context>
 <context>
@@ -779,12 +807,24 @@
         <translation>অধ্যায় সাজানোর ক্রম উল্টান</translation>
     </message>
     <message>
+        <source>%1 chapters  ·  %2 read</source>
+        <translation>%1টি অধ্যায়  ·  %2টি পঠিত</translation>
+    </message>
+    <message>
+        <source>%1 of %2 chapters</source>
+        <translation>%2টি অধ্যায়ের মধ্যে %1টি</translation>
+    </message>
+    <message>
         <source>Refreshing from source…</source>
         <translation>সোর্স থেকে রিফ্রেশ হচ্ছে…</translation>
     </message>
     <message>
         <source>No chapters found</source>
         <translation>কোনো অধ্যায় পাওয়া যায়নি</translation>
+    </message>
+    <message>
+        <source>  ·  +%1 new</source>
+        <translation>  ·  +%1টি নতুন</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -1655,6 +1695,14 @@ No previous chapter</source>
         <translation>MangaUpdates-এ লগইন করুন</translation>
     </message>
     <message>
+        <source>Username:</source>
+        <translation>ব্যবহারকারীর নাম:</translation>
+    </message>
+    <message>
+        <source>Password:</source>
+        <translation>পাসওয়ার্ড:</translation>
+    </message>
+    <message>
         <source>Check for source updates</source>
         <translation>সোর্সের আপডেট খুঁজে দেখুন</translation>
     </message>
@@ -1939,6 +1987,10 @@ Mihon বা Tachiyomi প্রকল্পের সঙ্গে সম্প�
         <translation>ফিল্টার</translation>
     </message>
     <message>
+        <source>Filters — %1</source>
+        <translation>ফিল্টার — %1</translation>
+    </message>
+    <message>
         <source>Ascending</source>
         <translation>ছোট থেকে বড়</translation>
     </message>
@@ -2204,6 +2256,14 @@ Mihon বা Tachiyomi প্রকল্পের সঙ্গে সম্প�
     <message>
         <source>Login to MangaUpdates</source>
         <translation>MangaUpdates-এ লগইন করুন</translation>
+    </message>
+    <message>
+        <source>Username:</source>
+        <translation>ব্যবহারকারীর নাম:</translation>
+    </message>
+    <message>
+        <source>Password:</source>
+        <translation>পাসওয়ার্ড:</translation>
     </message>
     <message>
         <source>MyAnimeList Login</source>

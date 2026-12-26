@@ -312,7 +312,7 @@ void SourceBrowseView::onFiltersClicked()
     if (!m_source || m_filterDescriptors.isEmpty()) return;
 
     QDialog dialog(this);
-    dialog.setWindowTitle(QStringLiteral("Filters — %1").arg(m_source->name()));
+    dialog.setWindowTitle(tr("Filters — %1").arg(m_source->name()));
     dialog.setModal(true);
     dialog.setMinimumWidth(380);
 

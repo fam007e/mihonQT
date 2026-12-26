@@ -165,8 +165,7 @@ void ExtensionManagerView::installPkg(const QString& pkg, const QString& url, lo
                 tr("Extension installed. It is available immediately in Browse > Sources."));
         else if (!ok && !quiet)
             QMessageBox::warning(this, tr("Install Failed"),
-                                 QStringLiteral("Could not install %1: %2")
-                                     .arg(pkg, reply->errorString()));
+                                 tr("Could not install %1: %2").arg(pkg, reply->errorString()));
         reply->deleteLater();
         if (onDone) onDone(ok);
     });
@@ -188,7 +187,7 @@ void ExtensionManagerView::onInstallAllClicked()
         return;
     }
     if (QMessageBox::question(this, tr("Install All"),
-                              QStringLiteral("Install %1 extension(s)?").arg(items.size()),
+                              tr("Install %1 extension(s)?").arg(items.size()),
                               QMessageBox::Yes | QMessageBox::No) != QMessageBox::Yes)
         return;
     startBatch(items);
@@ -210,7 +209,7 @@ void ExtensionManagerView::onUpdateAllClicked()
         return;
     }
     if (QMessageBox::question(this, tr("Update All"),
-                              QStringLiteral("Update %1 extension(s)?").arg(items.size()),
+                              tr("Update %1 extension(s)?").arg(items.size()),
                               QMessageBox::Yes | QMessageBox::No) != QMessageBox::Yes)
         return;
     startBatch(items);
@@ -249,10 +248,14 @@ void ExtensionManagerView::finishBatch()
     m_updateAllBtn->setEnabled(true);
     renderList();
 
-    QString summary = tr("Installed %n extension(s)", "", m_batchOk);
-    if (m_batchFailed > 0)
-        summary += tr(", %n failed", "", m_batchFailed);
-    summary += QStringLiteral(". They are available immediately in Browse > Sources.");
+    // One sentence per outcome, not a sentence assembled from parts: two
+    // counts share it, and a language may want them in another order.
+    const QString summary =
+        m_batchFailed > 0
+            ? tr("Installed %n extension(s), %1 failed. They are available "
+                 "immediately in Browse > Sources.", "", m_batchOk).arg(m_batchFailed)
+            : tr("Installed %n extension(s). They are available immediately "
+                 "in Browse > Sources.", "", m_batchOk);
     QMessageBox::information(
         this, m_batchFailed > 0 ? tr("Batch Finished (with errors)") : tr("Batch Finished"),
         summary);

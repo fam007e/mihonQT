@@ -198,15 +198,17 @@ void LibraryView::refreshLibrary()
 {
     m_mangaList = DatabaseManager::instance().mangaRepository().getFavorites();
 
-    // Rebuild category tabs: "All" + persisted categories
-    QString currentTab;
-    int cur = m_categoryTabs->currentIndex();
-    if (cur >= 0) currentTab = m_categoryTabs->tabText(cur);
+    // Rebuild category tabs: "All" + persisted categories. The selection is
+    // kept by what a tab stands for — its data — not by its text: a category
+    // may be named "All", and the text of the first tab changes with the
+    // language. An invalid QVariant is the "All" tab's data, on both sides.
+    const int current = m_categoryTabs->currentIndex();
+    const QVariant currentTab = current >= 0 ? m_categoryTabs->tabData(current) : QVariant();
 
     while (m_categoryTabs->count() > 0)
         m_categoryTabs->removeTab(0);
 
-    m_categoryTabs->addTab("All");
+    m_categoryTabs->addTab(tr("All"));
     m_categoryTabs->setTabData(0, QVariant());
 
     CategoryRepository& catRepo = DatabaseManager::instance().categoryRepository();
@@ -217,7 +219,7 @@ void LibraryView::refreshLibrary()
     }
     // Restore selection
     for (int i = 0; i < m_categoryTabs->count(); ++i) {
-        if (m_categoryTabs->tabText(i) == currentTab) { m_categoryTabs->setCurrentIndex(i); break; }
+        if (m_categoryTabs->tabData(i) == currentTab) { m_categoryTabs->setCurrentIndex(i); break; }
     }
 
     applyFilters();
@@ -262,7 +264,7 @@ void LibraryView::applyFilters()
             !manga.title().contains(m_searchQuery, Qt::CaseInsensitive))
             continue;
 
-        QString langBadge = (manga.source() == 0) ? QStringLiteral("Local") : QString();
+        QString langBadge = (manga.source() == 0) ? tr("Local") : QString();
         MangaCoverCard *card = new MangaCoverCard(manga, unread, downloadCount, langBadge,
                                                   chaps.size(), m_contentWidget);
         connect(card, &MangaCoverCard::clicked, this, &LibraryView::mangaSelected);

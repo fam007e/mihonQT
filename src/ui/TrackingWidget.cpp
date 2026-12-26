@@ -263,8 +263,8 @@ void TrackingWidget::onLoginClicked()
         QLineEdit passEdit(&dialog);
         passEdit.setEchoMode(QLineEdit::Password);
 
-        form.addRow("Username:", &userEdit);
-        form.addRow("Password:", &passEdit);
+        form.addRow(tr("Username:"), &userEdit);
+        form.addRow(tr("Password:"), &passEdit);
 
         QDialogButtonBox buttonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, Qt::Horizontal, &dialog);
         form.addRow(&buttonBox);
