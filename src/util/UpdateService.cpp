@@ -201,9 +201,10 @@ bool UpdateService::verifyExistingDownload()
     if (!m_file.open(QIODevice::ReadOnly))
         return false;
     QCryptographicHash hash(QCryptographicHash::Sha256);
-    const bool read = hash.addData(&m_file);
+    // Reads the whole file into the hash, and says whether it got that far.
+    const bool hashed = hash.addData(&m_file);
     m_file.close();
-    return read && hash.result().toHex() == m_expectedHash;
+    return hashed && hash.result().toHex() == m_expectedHash;
 }
 
 void UpdateService::finishDownload(QNetworkReply *reply, qint64 announcedSize)
