@@ -9,9 +9,9 @@ class QLocale;
 class QTranslator;
 
 // Which language the app speaks. A language is on offer when the app carries
-// the two catalogs for it: mihonqt_<code>.qm with the app's own strings, and
-// qtbase_<code>.qm with the standard ones — OK, Cancel, the file dialog —
-// that Qt would otherwise show in English.
+// the catalog of its own strings, mihonqt_<code>.qm. Qt's standard ones — OK,
+// Cancel, the file dialog — come from qtbase_<code>.qm where there is one,
+// so they do not stay English while everything around them is translated.
 //
 // The catalogs carry words, not calendars: how a date is written — the month
 // names, the order, the digits — stays with the desktop's locale, as before.

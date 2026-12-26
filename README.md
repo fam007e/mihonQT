@@ -49,6 +49,9 @@ experience for Linux, Windows and macOS.
   new release is downloaded, checked against the release's published SHA-256
   and installed on restart for the Windows installer, `MihonQT.app` on macOS
   and the AppImage; other installs open the releases page.
+- **🌍 Your Language:** The interface speaks English and Bengali. It follows
+  the desktop's language, or the one chosen in Settings → Appearance; every
+  string goes through translation catalogs, and CI keeps them current.
 - **🔗 Tracking Services:** Full integration with **AniList**, **MyAnimeList**,
   and **MangaUpdates**. Auto-syncs progress upon reading, supports ratings/scores,
   reading status, and pre-fills progress from local history.
@@ -89,7 +92,8 @@ experience for Linux, Windows and macOS.
 
 - CMake 3.16+ and a C++17 compiler
 - Qt 6 (Core, Gui, Widgets, Network, Sql, Concurrent, Quick, Qml,
-  WebEngine, Core5Compat)
+  WebEngine, Core5Compat) plus Qt Linguist Tools (`lupdate`, `lrelease`),
+  which compile the translation catalogs under `translations/`
 - gumbo (HTML5 parser) and libwebp (pkg-config)
 - QuaZip 1.5 — vendored in `libs/quazip`, nothing to install
 
