@@ -36,8 +36,11 @@ The interface is translated from catalogs under `translations/`, and a string
 reaches them only through `tr()`:
 
 - Wrap every string the user reads in `tr()`. Outside a class with
-  `Q_OBJECT` — a free function, a plain class, a header — write
-  `QCoreApplication::translate("Context", "…")`.
+  `Q_OBJECT` — a free function, a header, or a class that only inherits from
+  one that has it — write `QCoreApplication::translate("Context", "…")`.
+  A bare `tr()` in such a class compiles, but it is the base class's: the
+  program asks for `QWidget` while lupdate files the message under the class
+  it was written in, and the translation is never found.
 - Keep a sentence whole, with `%1` where a value goes. Never build one from
   translated pieces: languages order their words differently.
 - Never find or compare a widget by its text, which changes with the
@@ -45,7 +48,8 @@ reaches them only through `tr()`:
 - After adding or changing a string, run
   `cmake --build build --target MihonQT_lupdate` and translate what it added
   in every `translations/mihonqt_*.ts`. The tests fail on a message left
-  untranslated; CI fails on a catalog left behind the sources.
+  untranslated; CI fails on a catalog left behind the sources, or on a `tr()`
+  that cannot be asked for at run time.
 
 ## Development Setup
 
