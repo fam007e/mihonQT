@@ -112,6 +112,11 @@ static QString relativeDate(long epochMs)
 // One chapter row, matching Mihon's MangaChapterListItem:
 // [checkbox] [unread dot] Title            [bookmark icon]
 //                         date • scanlator
+//
+// No Q_OBJECT — it has no signals of its own — and so no tr() of its own
+// either. A bare tr() here is QWidget's: it asks for the "QWidget" context,
+// while lupdate files the message under "ChapterRow", where nothing will
+// look. The row's one message names its context instead.
 class ChapterRow : public QWidget
 {
 public:
@@ -169,7 +174,8 @@ public:
         if (!date.isEmpty()) sub << date;
         if (!chapter.scanlator().isEmpty()) sub << chapter.scanlator();
         if (chapter.lastPageRead() > 0 && !chapter.isRead())
-            sub << tr("Page %1").arg(chapter.lastPageRead() + 1);
+            sub << QCoreApplication::translate("ChapterRow", "Page %1")
+                       .arg(chapter.lastPageRead() + 1);
         m_subLabel->setText(sub.join("  •  "));
 
         // Make labels pass mouse events through so clicks and right-clicks hit ChapterRow directly
