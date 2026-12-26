@@ -28,6 +28,25 @@ QString resolveLanguage(const QString &setting, const QLocale &desktop, const QS
     return QString();
 }
 
+QList<LanguageOption> languageOptions(const QLocale &desktop, const QString &folder)
+{
+    QList<LanguageOption> options;
+
+    // The first row says what "system" comes to, so the choice is made knowing
+    // it: English whenever nothing translates the desktop's language. That
+    // name is taken from Qt's English list, not from a locale — QLocale("en")
+    // is the American variety, and would call itself "American English".
+    const QString system = resolveLanguage(kSystem, desktop, folder);
+    const QString spoken = system.isEmpty() ? QLocale::languageToString(QLocale::English)
+                                            : QLocale(system).nativeLanguageName();
+    const QString systemName =
+        QCoreApplication::translate("Localization", "System language (%1)").arg(spoken);
+    options.append({QString::fromLatin1(kSystem), systemName});
+    for (const QString &code : shippedLanguages(folder))
+        options.append({code, QLocale(code).nativeLanguageName()});
+    return options;
+}
+
 void install(const QString &language, QTranslator *application, QTranslator *widgets,
              const QString &folder)
 {

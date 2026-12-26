@@ -142,6 +142,35 @@ private slots:
         QVERIFY(resolveLanguage(QStringLiteral("xx"), QLocale::c(), kCatalogs).isEmpty());
     }
 
+    // The rows of the language setting: the desktop's language, then what is shipped.
+    void offersTheDesktopsLanguageAndTheShippedOnes()
+    {
+        using Localization::languageOptions;
+
+        // An English desktop gets English from "system", because nothing
+        // translates it — and the row says so, so the choice is an informed one.
+        const QList<Localization::LanguageOption> rows =
+            languageOptions(QLocale(QStringLiteral("en_US")), kCatalogs);
+        QCOMPARE(rows.size(), 2);
+        QCOMPARE(rows.first().code, QStringLiteral("system"));
+        QCOMPARE(rows.first().name, QStringLiteral("System language (English)"));
+        // A language is listed under its name in itself — not "Bangla", which
+        // only a reader of English would recognise.
+        QCOMPARE(rows.last().code, QStringLiteral("bn"));
+        QCOMPARE(rows.last().name, QStringLiteral("বাংলা"));
+
+        // Where the desktop speaks a language that is shipped, "system" comes to it.
+        QCOMPARE(languageOptions(QLocale(QStringLiteral("bn_BD")), kCatalogs).first().name,
+                 QStringLiteral("System language (বাংলা)"));
+
+        // An app without catalogs offers nothing to choose.
+        const QList<Localization::LanguageOption> bare =
+            languageOptions(QLocale::c(), QStringLiteral(":/nowhere"));
+        QCOMPARE(bare.size(), 1);
+        QCOMPARE(bare.first().code, QStringLiteral("system"));
+        QCOMPARE(bare.first().name, QStringLiteral("System language (English)"));
+    }
+
     void withoutATranslatorEverythingIsEnglish()
     {
         QCOMPARE(QCoreApplication::translate("WhatsNewDialog", "What's New"), QStringLiteral("What's New"));
@@ -161,6 +190,11 @@ private slots:
         // A string that is not in the catalog is shown as it is written.
         QCOMPARE(QCoreApplication::translate("WhatsNewDialog", "Not in the catalog"),
                  QStringLiteral("Not in the catalog"));
+        // The language setting's first row speaks the language it installs;
+        // the name it carries is the language's own, and stays as it is.
+        const QList<Localization::LanguageOption> rows =
+            Localization::languageOptions(QLocale(QStringLiteral("bn_BD")), kCatalogs);
+        QCOMPARE(rows.first().name, QStringLiteral("সিস্টেমের ভাষা (বাংলা)"));
     }
 
     void translatesTheStandardButtons()

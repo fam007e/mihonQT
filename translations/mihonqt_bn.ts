@@ -558,6 +558,13 @@
     </message>
 </context>
 <context>
+    <name>Localization</name>
+    <message>
+        <source>System language (%1)</source>
+        <translation>সিস্টেমের ভাষা (%1)</translation>
+    </message>
+</context>
+<context>
     <name>MainWindow</name>
     <message>
         <source>Database Error</source>
@@ -1305,6 +1312,18 @@ No previous chapter</source>
     <message>
         <source>About</source>
         <translation>সম্পর্কে</translation>
+    </message>
+    <message>
+        <source>Language</source>
+        <translation>ভাষা</translation>
+    </message>
+    <message>
+        <source>Language:</source>
+        <translation>ভাষা:</translation>
+    </message>
+    <message>
+        <source>The new language is used the next time MihonQT starts.</source>
+        <translation>নতুন ভাষা MihonQT পরের বার চালু হলে ব্যবহৃত হবে।</translation>
     </message>
     <message>
         <source>Theme</source>

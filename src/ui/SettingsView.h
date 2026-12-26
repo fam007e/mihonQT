@@ -72,6 +72,9 @@ private:
     QListWidget *m_categoryList;
     QStackedWidget *m_contentStack;
 
+    // Language widgets
+    QComboBox *m_languageComboBox = nullptr;
+
     // Appearance widgets
     QComboBox *m_themeComboBox;
     QComboBox *m_styleComboBox = nullptr;

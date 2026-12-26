@@ -1,6 +1,7 @@
 #ifndef LOCALIZATION_H
 #define LOCALIZATION_H
 
+#include <QList>
 #include <QString>
 #include <QStringList>
 
@@ -11,12 +12,28 @@ class QTranslator;
 // the two catalogs for it: mihonqt_<code>.qm with the app's own strings, and
 // qtbase_<code>.qm with the standard ones — OK, Cancel, the file dialog —
 // that Qt would otherwise show in English.
+//
+// The catalogs carry words, not calendars: how a date is written — the month
+// names, the order, the digits — stays with the desktop's locale, as before.
 namespace Localization {
 
 // The preference that holds the choice, and its value for "whatever the
 // desktop speaks".
 constexpr const char *kPreference = "app/language";
 constexpr const char *kSystem = "system";
+
+// One row of the language setting.
+struct LanguageOption
+{
+    QString code; // what the preference stores
+    QString name; // what the row shows
+};
+
+// The rows, in order: the desktop's language first — named by what it comes
+// to here — then every language the app carries catalogs for, each under its
+// name in itself, so a reader finds their own without reading English first.
+QList<LanguageOption> languageOptions(const QLocale &desktop,
+                                      const QString &folder = QStringLiteral(":/i18n"));
 
 // The codes of the languages that have an app catalog in `folder`, which is a
 // resource path in the app and a folder on disk in a test.

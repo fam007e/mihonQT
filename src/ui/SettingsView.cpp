@@ -7,6 +7,7 @@
 #include "backup/BackupManager.h"
 #include "config/PreferenceManager.h"
 #include "reader/ReaderWidget.h"
+#include "util/Localization.h"
 #include "../AppVersion.h"
 #include "tracking/AniListTracker.h"
 #include "tracking/MyAnimeListTracker.h"
@@ -16,6 +17,7 @@
 #include <QInputDialog>
 #include <QFormLayout>
 #include <QDialogButtonBox>
+#include <QLocale>
 #include <QPainter>
 #include <QGroupBox>
 #include <QHeaderView>
@@ -222,6 +224,38 @@ void SettingsView::createAppearancePage() {
   QWidget *page = new QWidget(this);
   QVBoxLayout *layout = new QVBoxLayout(page);
   layout->setAlignment(Qt::AlignTop);
+
+  // Language Group
+  QGroupBox *languageGroup = new QGroupBox(tr("Language"), this);
+  QVBoxLayout *languageLayout = new QVBoxLayout(languageGroup);
+
+  QLabel *languageLabel = new QLabel(tr("Language:"), this);
+  m_languageComboBox = new QComboBox(this);
+  // Data carries the code the preference stores, never the row's text: the
+  // text is a language's name in itself, and differs for every language.
+  for (const Localization::LanguageOption &option
+       : Localization::languageOptions(QLocale::system()))
+    m_languageComboBox->addItem(option.name, option.code);
+  // A language that is no longer shipped falls back to the desktop's.
+  const QString language = PreferenceManager::instance()
+                               .value(Localization::kPreference, Localization::kSystem)
+                               .toString();
+  m_languageComboBox->setCurrentIndex(qMax(0, m_languageComboBox->findData(language)));
+  connect(m_languageComboBox, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
+          [this](int index) {
+            PreferenceManager::instance().setValue(
+                Localization::kPreference, m_languageComboBox->itemData(index).toString());
+          });
+  // A string is translated when a widget is made, not when it is shown — so
+  // every widget already on screen keeps its language until the app restarts.
+  QLabel *languageHint = new QLabel(
+      tr("The new language is used the next time MihonQT starts."), this);
+  languageHint->setWordWrap(true);
+
+  languageLayout->addWidget(languageLabel);
+  languageLayout->addWidget(m_languageComboBox);
+  languageLayout->addWidget(languageHint);
+  layout->addWidget(languageGroup);
 
   // Theme Group
   QGroupBox *themeGroup = new QGroupBox(tr("Theme"), this);
