@@ -1,12 +1,17 @@
 #include <QApplication>
+#include <QCoreApplication>
 #include <QMessageBox>
 #include <QDebug>
 #include <QtGlobal>
 #include <QWebEngineProfile>
 #include <QRegularExpression>
+#include <QLocale>
+#include <QTranslator>
 #include "MainWindow.h"
 #include "database/DatabaseManager.h"
 #include "network/NetworkAccessManager.h"
+#include "config/PreferenceManager.h"
+#include "util/Localization.h"
 
 int main(int argc, char *argv[])
 {
@@ -21,6 +26,18 @@ int main(int argc, char *argv[])
 
     QApplication app(argc, argv);
     app.setApplicationName("MihonQT");
+
+    // Before the first widget exists: a string is translated when it is set,
+    // not when it is shown. Both translators must live as long as the app.
+    QTranslator widgetTranslator;
+    QTranslator appTranslator;
+    Localization::install(
+        Localization::resolveLanguage(
+            PreferenceManager::instance()
+                .value(Localization::kPreference, Localization::kSystem)
+                .toString(),
+            QLocale::system()), // flawfinder: ignore — reads the desktop's locale; runs nothing
+        &appTranslator, &widgetTranslator);
     qDebug() << "MihonQT starting. Build Date:" << __DATE__ << "Time:" << __TIME__;
 
     // Establish a unified browser identity early:
@@ -37,8 +54,12 @@ int main(int argc, char *argv[])
 
     // Initialize the database
     if (!DatabaseManager::instance().openDatabase()) {
-        QMessageBox::critical(nullptr, "Database Error",
-                              "Could not open the database. The application will now exit.");
+        // Filed under MainWindow's context, next to the database failure it
+        // reports the same way: one translation of the title serves both.
+        QMessageBox::critical(nullptr,
+                              QCoreApplication::translate("MainWindow", "Database Error"),
+                              QCoreApplication::translate("MainWindow",
+                                  "Could not open the database. The application will now exit."));
         return 1;
     }
 

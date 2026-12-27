@@ -62,7 +62,7 @@ void LibraryView::setupUi()
     QHBoxLayout *headerLayout = new QHBoxLayout(headerWidget);
     headerLayout->setContentsMargins(20, 0, 20, 0);
 
-    QLabel *titleLabel = new QLabel("Library", headerWidget);
+    QLabel *titleLabel = new QLabel(tr("Library"), headerWidget);
     titleLabel->setObjectName("libraryTitle");
     headerLayout->addWidget(titleLabel);
     headerLayout->addStretch();
@@ -79,9 +79,9 @@ void LibraryView::setupUi()
         return btn;
     };
 
-    m_searchBtn = createHeaderBtn("search", "Search library");
-    m_filterBtn = createHeaderBtn("filter", "Filter");
-    m_moreBtn = createHeaderBtn("more", "More");
+    m_searchBtn = createHeaderBtn("search", tr("Search library"));
+    m_filterBtn = createHeaderBtn("filter", tr("Filter"));
+    m_moreBtn = createHeaderBtn("more", tr("More"));
 
     headerLayout->addWidget(m_searchBtn);
     headerLayout->addWidget(m_filterBtn);
@@ -91,7 +91,7 @@ void LibraryView::setupUi()
 
     // --- Search bar (hidden until the search icon toggles it) ---
     m_searchEdit = new QLineEdit(this);
-    m_searchEdit->setPlaceholderText("Search library...");
+    m_searchEdit->setPlaceholderText(tr("Search library..."));
     m_searchEdit->setClearButtonEnabled(true);
     m_searchEdit->setFixedHeight(42);
     m_searchEdit->hide();
@@ -106,10 +106,10 @@ void LibraryView::setupUi()
 
     // --- Filter menu ---
     QMenu *filterMenu = new QMenu(this);
-    QAction *dlAct = filterMenu->addAction("Downloaded only");
+    QAction *dlAct = filterMenu->addAction(tr("Downloaded only"));
     dlAct->setCheckable(true);
     dlAct->setChecked(PreferenceManager::instance().value("downloadedOnly", false).toBool());
-    QAction *unreadAct = filterMenu->addAction("Unread");
+    QAction *unreadAct = filterMenu->addAction(tr("Unread"));
     unreadAct->setCheckable(true);
     connect(filterMenu, &QMenu::aboutToShow, this, [this, filterMenu]() {
         filterMenu->actions().first()->setChecked(
@@ -162,7 +162,7 @@ void LibraryView::setupUi()
     m_scrollArea->setWidget(m_contentWidget);
     mainLayout->addWidget(m_scrollArea);
 
-    m_emptyLabel = new QLabel("Your library is empty", m_contentWidget);
+    m_emptyLabel = new QLabel(tr("Your library is empty"), m_contentWidget);
     m_emptyLabel->setAlignment(Qt::AlignCenter);
 
     restyle();
@@ -198,15 +198,17 @@ void LibraryView::refreshLibrary()
 {
     m_mangaList = DatabaseManager::instance().mangaRepository().getFavorites();
 
-    // Rebuild category tabs: "All" + persisted categories
-    QString currentTab;
-    int cur = m_categoryTabs->currentIndex();
-    if (cur >= 0) currentTab = m_categoryTabs->tabText(cur);
+    // Rebuild category tabs: "All" + persisted categories. The selection is
+    // kept by what a tab stands for — its data — not by its text: a category
+    // may be named "All", and the text of the first tab changes with the
+    // language. An invalid QVariant is the "All" tab's data, on both sides.
+    const int current = m_categoryTabs->currentIndex();
+    const QVariant currentTab = current >= 0 ? m_categoryTabs->tabData(current) : QVariant();
 
     while (m_categoryTabs->count() > 0)
         m_categoryTabs->removeTab(0);
 
-    m_categoryTabs->addTab("All");
+    m_categoryTabs->addTab(tr("All"));
     m_categoryTabs->setTabData(0, QVariant());
 
     CategoryRepository& catRepo = DatabaseManager::instance().categoryRepository();
@@ -217,7 +219,7 @@ void LibraryView::refreshLibrary()
     }
     // Restore selection
     for (int i = 0; i < m_categoryTabs->count(); ++i) {
-        if (m_categoryTabs->tabText(i) == currentTab) { m_categoryTabs->setCurrentIndex(i); break; }
+        if (m_categoryTabs->tabData(i) == currentTab) { m_categoryTabs->setCurrentIndex(i); break; }
     }
 
     applyFilters();
@@ -262,7 +264,7 @@ void LibraryView::applyFilters()
             !manga.title().contains(m_searchQuery, Qt::CaseInsensitive))
             continue;
 
-        QString langBadge = (manga.source() == 0) ? QStringLiteral("Local") : QString();
+        QString langBadge = (manga.source() == 0) ? tr("Local") : QString();
         MangaCoverCard *card = new MangaCoverCard(manga, unread, downloadCount, langBadge,
                                                   chaps.size(), m_contentWidget);
         connect(card, &MangaCoverCard::clicked, this, &LibraryView::mangaSelected);

@@ -39,7 +39,7 @@ bool BackupManager::exportBackup(const QString& filePath)
 
     QFile file(filePath);
     if (!file.open(QIODevice::WriteOnly)) { // flawfinder: ignore
-        emit exportFailed("Could not open file for writing: " + file.errorString());
+        emit exportFailed(tr("Could not open file for writing: %1").arg(file.errorString()));
         return false;
     }
 
@@ -62,16 +62,16 @@ QJsonObject BackupManager::createBackupData()
     meta["timestamp"] = QDateTime::currentSecsSinceEpoch();
     backup["metadata"] = meta;
 
-    emit progress(1, 4, "Exporting manga...");
+    emit progress(1, 4, tr("Exporting manga..."));
     backup["manga"] = exportManga();
 
-    emit progress(2, 4, "Exporting categories...");
+    emit progress(2, 4, tr("Exporting categories..."));
     backup["categories"] = exportCategories();
 
-    emit progress(3, 4, "Exporting chapters...");
+    emit progress(3, 4, tr("Exporting chapters..."));
     backup["chapters"] = exportChapters();
 
-    emit progress(4, 4, "Exporting history...");
+    emit progress(4, 4, tr("Exporting history..."));
     backup["history"] = exportHistory();
 
     return backup;
@@ -177,7 +177,7 @@ bool BackupManager::importBackup(const QString& filePath)
 
     QFile file(filePath);
     if (!file.open(QIODevice::ReadOnly)) { // flawfinder: ignore
-        emit importFailed("Could not open file: " + file.errorString());
+        emit importFailed(tr("Could not open file: %1").arg(file.errorString()));
         return false;
     }
 
@@ -187,7 +187,7 @@ bool BackupManager::importBackup(const QString& filePath)
     QJsonParseError error;
     QJsonDocument doc = QJsonDocument::fromJson(data, &error);
     if (error.error != QJsonParseError::NoError) {
-        emit importFailed("Invalid JSON: " + error.errorString());
+        emit importFailed(tr("Invalid JSON: %1").arg(error.errorString()));
         return false;
     }
 
@@ -359,31 +359,31 @@ bool BackupManager::restoreFromBackup(const QJsonObject& data)
 {
     // Check version
     if (!data.contains("metadata")) {
-        emit importFailed("Invalid backup format: missing metadata");
+        emit importFailed(tr("Invalid backup format: missing metadata"));
         return false;
     }
 
     int mangaCount = 0;
     int categoryCount = 0;
 
-    emit progress(1, 4, "Importing categories...");
+    emit progress(1, 4, tr("Importing categories..."));
     if (data.contains("categories")) {
         importCategories(data["categories"].toArray());
         categoryCount = data["categories"].toArray().size();
     }
 
-    emit progress(2, 4, "Importing manga...");
+    emit progress(2, 4, tr("Importing manga..."));
     if (data.contains("manga")) {
         importManga(data["manga"].toArray());
         mangaCount = data["manga"].toArray().size();
     }
 
-    emit progress(3, 4, "Importing chapters...");
+    emit progress(3, 4, tr("Importing chapters..."));
     if (data.contains("chapters")) {
         importChapters(data["chapters"].toArray());
     }
 
-    emit progress(4, 4, "Importing history...");
+    emit progress(4, 4, tr("Importing history..."));
     if (data.contains("history")) {
         importHistory(data["history"].toArray());
     }

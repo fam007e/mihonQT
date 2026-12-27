@@ -10,6 +10,28 @@ MihonQT is an **independent community project** — it is not affiliated with, e
 ### Which platforms are supported?
 MihonQT is built with Qt 6 and is designed to run on Linux, Windows, and macOS.
 
+### Which languages does the app speak?
+English and Bengali. It follows the desktop's language by default; a desktop in a language the app does not carry gets English. To choose one, open **Settings → Appearance → Language** — the new language is used the next time the app starts.
+
+Dates are written the way the desktop writes them — the month names, their order, the digits. The language setting changes the words, not the calendar.
+
+### How do I add a language?
+A language is two catalogs under `translations/`, named by its code:
+
+- `mihonqt_<code>.ts` holds the app's own strings. Create it as an empty catalog, then collect them: `cmake --build build --target MihonQT_lupdate` writes one entry per `tr()` call.
+- `qtbase_<code>.ts` holds what Qt draws itself — OK, Cancel, the file dialog. Where Qt has the language, start from its `qtbase_<code>.ts` in [qttranslations](https://code.qt.io/cgit/qt/qttranslations.git/tree/translations); `qtbase_bn.ts` is the model for the contexts this app shows.
+
+An empty catalog to start from:
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE TS>
+<TS version="2.1" language="xx" sourcelanguage="en">
+</TS>
+```
+
+Translate every entry: the tests refuse a catalog with a message left unfinished, and CI refuses one that is behind the sources. Then name the language in `tests/test_i18n.cpp`, which lists the ones that ship. It appears in Settings by itself, under its name in itself.
+
 ### How do I verify a download?
 Every release on the [Releases](https://github.com/fam007e/mihonQT/releases)
 page carries a `SHA256SUMS` file and a detached signature of it,

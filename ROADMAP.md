@@ -53,7 +53,7 @@ All core logic and the main UI are implemented and functional. Prebuilt binaries
 - [x] Documentation & FAQ (site + wiki)
 - [x] Code Scanning (CodeQL, Flawfinder) and libFuzzer fuzzing
 - [x] Tracking Services (AniList, MyAnimeList, MangaUpdates — OAuth2/PKCE auth, progress auto-sync, rating/score updates, and local pre-fill)
-- [ ] Full Internationalization (i18n) — deferred until the feature set stabilizes: wrapping every UI string now churns the whole widget layer for an English-only alpha
+- [x] Full Internationalization (i18n) — every string the interface and the services show goes through translation catalogs (`translations/`), compiled into the app and kept current by CI; Bengali ships, the app follows the desktop's language, and Settings → Appearance chooses one
 - [x] Auto-Updater for Desktop — a daily check and "Check for updates" (More) download the new release, verify it against the release's `SHA256SUMS` and install it on restart for the Windows installer, `MihonQT.app` and the AppImage; every other install is sent to the releases page
 - [x] Signed downloads — every release carries a `SHA256SUMS` manifest with a detached OpenPGP signature (`scripts/sign_release.sh`; key `308DFB7C…BB77`, the one behind the Verified badge on commits), so anyone can confirm a file is what was published
 - [ ] OS-trusted code signing (Windows Authenticode, Apple Developer ID with notarization) — what removes the SmartScreen and Gatekeeper first-launch warning; it needs a certificate from a CA those systems recognise, which costs money or an open-source signing grant, so it waits

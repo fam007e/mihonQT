@@ -42,7 +42,6 @@ public:
     QString getBaseDirectory() const;
 
     static const long ID;
-    static const QString NAME;
     static const QString LANG;
 
 private:

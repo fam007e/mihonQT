@@ -28,13 +28,13 @@ void DownloadView::setupUi()
 
     // Header
     QHBoxLayout *headerLayout = new QHBoxLayout();
-    QLabel *titleLabel = new QLabel("Downloads", this);
+    QLabel *titleLabel = new QLabel(tr("Downloads"), this);
     titleLabel->setStyleSheet("font-size: 18px; font-weight: bold;");
 
     m_statusLabel = new QLabel("", this);
     m_statusLabel->setStyleSheet("color: #88C0D0;");
 
-    m_cancelAllBtn = new QPushButton("Cancel All", this);
+    m_cancelAllBtn = new QPushButton(tr("Cancel All"), this);
     m_cancelAllBtn->setFixedWidth(100);
     connect(m_cancelAllBtn, &QPushButton::clicked, this, &DownloadView::onCancelAllClicked);
 
@@ -65,7 +65,7 @@ void DownloadView::refreshQueue()
 
     // Add current download first
     if (current.chapterId > 0) {
-        QString text = QString("⬇️ %1 - %2\n   Downloading... %3/%4 pages")
+        QString text = tr("⬇️ %1 - %2\n   Downloading… %3/%4 pages")
             .arg(current.mangaTitle)
             .arg(current.chapterName)
             .arg(current.downloadedPages)
@@ -78,7 +78,7 @@ void DownloadView::refreshQueue()
 
     // Add queued items
     for (const DownloadItem& dl : queue) {
-        QString text = QString("⏳ %1 - %2\n   Queued")
+        QString text = tr("⏳ %1 - %2\n   Queued")
             .arg(dl.mangaTitle)
             .arg(dl.chapterName);
 
@@ -87,7 +87,7 @@ void DownloadView::refreshQueue()
     }
 
     if (m_listWidget->count() == 0) {
-        QListWidgetItem *emptyItem = new QListWidgetItem("No downloads in queue", m_listWidget);
+        QListWidgetItem *emptyItem = new QListWidgetItem(tr("No downloads in queue"), m_listWidget);
         emptyItem->setTextAlignment(Qt::AlignCenter);
         emptyItem->setFlags(emptyItem->flags() & ~Qt::ItemIsSelectable);
     }
@@ -95,7 +95,7 @@ void DownloadView::refreshQueue()
     // Update status
     int total = queue.size() + (current.chapterId > 0 ? 1 : 0);
     if (total > 0) {
-        m_statusLabel->setText(QString("%1 in queue").arg(total));
+        m_statusLabel->setText(tr("%1 in queue").arg(total));
     } else {
         m_statusLabel->setText("");
     }
@@ -103,7 +103,7 @@ void DownloadView::refreshQueue()
 
 void DownloadView::onDownloadQueued(const DownloadItem& item)
 {
-    QString text = QString("⏳ %1 - %2\n   Queued")
+    QString text = tr("⏳ %1 - %2\n   Queued")
         .arg(item.mangaTitle)
         .arg(item.chapterName);
 
@@ -120,7 +120,7 @@ void DownloadView::onDownloadComplete(long chapterId)
 {
     if (m_itemMap.contains(chapterId)) {
         QListWidgetItem *item = m_itemMap[chapterId];
-        item->setText(item->text().split("\n").first() + "\n   ✅ Complete!");
+        item->setText(tr("%1\n   ✅ Complete!").arg(item->text().split("\n").first()));
         item->setForeground(QColor("#88C0D0"));
 
         // Remove after a short delay (would use QTimer in production)
@@ -134,7 +134,7 @@ void DownloadView::updateListItem(long chapterId, int current, int total)
         QListWidgetItem *item = m_itemMap[chapterId];
         QString title = item->text().split("\n").first();
         title.replace("⏳", "⬇️");
-        item->setText(QString("%1\n   Downloading... %2/%3 pages").arg(title).arg(current).arg(total));
+        item->setText(tr("%1\n   Downloading... %2/%3 pages").arg(title).arg(current).arg(total));
         item->setForeground(QColor("#A3BE8C"));
     }
 }
@@ -142,8 +142,8 @@ void DownloadView::updateListItem(long chapterId, int current, int total)
 void DownloadView::onCancelAllClicked()
 {
     QMessageBox::StandardButton reply = QMessageBox::question(
-        this, "Cancel Downloads",
-        "Cancel all downloads in queue?",
+        this, tr("Cancel Downloads"),
+        tr("Cancel all downloads in queue?"),
         QMessageBox::Yes | QMessageBox::No
     );
 

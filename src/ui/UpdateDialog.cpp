@@ -21,7 +21,9 @@ constexpr const char* kLastCheckPref = "updater/last_check_ms";
 
 QString megabytes(qint64 bytes)
 {
-    return QStringLiteral("%L1 MB").arg(bytes / (1024.0 * 1024.0), 0, 'f', 1);
+    // %L1 is the number in the system locale's digits; the unit stays as it is.
+    return QCoreApplication::translate("UpdateDialog", "%L1 MB")
+        .arg(bytes / (1024.0 * 1024.0), 0, 'f', 1);
 }
 
 QString thisVersion()

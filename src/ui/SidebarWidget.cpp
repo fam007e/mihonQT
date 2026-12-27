@@ -21,10 +21,10 @@ void SidebarWidget::setupUi()
     m_layout->setSpacing(10); // Space between items
     m_layout->setAlignment(Qt::AlignTop | Qt::AlignHCenter);
 
-    m_libraryBtn = createNavButton("Library", "library", 0);
-    m_updatesBtn = createNavButton("Updates", "updates", 1);
-    m_historyBtn = createNavButton("History", "history", 2);
-    m_browseBtn = createNavButton("Browse", "browse", 3);
+    m_libraryBtn = createNavButton(tr("Library"), "library", 0);
+    m_updatesBtn = createNavButton(tr("Updates"), "updates", 1);
+    m_historyBtn = createNavButton(tr("History"), "history", 2);
+    m_browseBtn = createNavButton(tr("Browse"), "browse", 3);
 
     m_layout->addWidget(m_libraryBtn);
     m_layout->addWidget(m_updatesBtn);
@@ -33,7 +33,7 @@ void SidebarWidget::setupUi()
 
     m_layout->addStretch();
 
-    m_moreBtn = createNavButton("More", "more", 4);
+    m_moreBtn = createNavButton(tr("More"), "more", 4);
     m_layout->addWidget(m_moreBtn);
 }
 

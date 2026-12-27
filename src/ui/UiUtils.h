@@ -1,6 +1,7 @@
 #ifndef UIUTILS_H
 #define UIUTILS_H
 
+#include <QCoreApplication>
 #include <QListWidget>
 #include <QDateTime>
 #include "ThemeManager.h"
@@ -26,19 +27,20 @@ public:
     // Timestamp rendering for History/Updates, driven by the Display
     // settings: "Relative Time" shows Mihon-style ages ("3 hours ago"),
     // otherwise the absolute timestamp in the configured "Date Format".
+    // UiUtils is no QObject, so the messages carry their context by hand.
     static QString formatTimestamp(long epochSecs)
     {
         const QDateTime dt = QDateTime::fromSecsSinceEpoch(epochSecs);
         PreferenceManager &prefs = PreferenceManager::instance();
         if (prefs.value("display/relativeTime", true).toBool()) {
             const qint64 ageSecs = dt.secsTo(QDateTime::currentDateTime());
-            if (ageSecs < 60) return QStringLiteral("just now");
+            if (ageSecs < 60) return QCoreApplication::translate("UiUtils", "just now");
             if (ageSecs < 3600)
-                return QStringLiteral("%1 min ago").arg(ageSecs / 60);
+                return QCoreApplication::translate("UiUtils", "%1 min ago").arg(ageSecs / 60);
             if (ageSecs < 86400)
-                return QStringLiteral("%1 hours ago").arg(ageSecs / 3600);
+                return QCoreApplication::translate("UiUtils", "%1 hours ago").arg(ageSecs / 3600);
             if (ageSecs < 7 * 86400)
-                return QStringLiteral("%1 days ago").arg(ageSecs / 86400);
+                return QCoreApplication::translate("UiUtils", "%1 days ago").arg(ageSecs / 86400);
         }
         return dt.toString(prefs.value("display/dateFormat",
                                        QStringLiteral("MMM d, hh:mm AP")).toString());

@@ -13,7 +13,6 @@
 #include "quazip/quazipfile.h"
 
 const long LocalSource::ID = 0L;
-const QString LocalSource::NAME = "Local source";
 const QString LocalSource::LANG = "other";
 
 LocalSource::LocalSource(const QString& baseDirectory, QObject *parent)
@@ -24,7 +23,9 @@ LocalSource::LocalSource(const QString& baseDirectory, QObject *parent)
 
 QString LocalSource::name() const
 {
-    return NAME;
+    // The name is display text, so it comes from the catalog like the rest;
+    // nothing matches on it, and LANG stays the machine-readable tag.
+    return tr("Local source");
 }
 
 long LocalSource::id() const
