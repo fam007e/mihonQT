@@ -13,7 +13,7 @@ MihonQT is built with Qt 6 and is designed to run on Linux, Windows, and macOS.
 ### Which languages does the app speak?
 English and Bengali. It follows the desktop's language by default; a desktop in a language the app does not carry gets English. To choose one, open **Settings → Appearance → Language** — the new language is used the next time the app starts.
 
-Dates are written the way the desktop writes them — the month names, their order, the digits. The language setting changes the words, not the calendar.
+Dates follow the language too: with Bengali chosen, December is ডিসে — while the numbers stay the ones used everywhere else in the interface. Recent timestamps are ages ("3 hours ago") regardless of language.
 
 ### How do I add a language?
 A language is two catalogs under `translations/`, named by its code:

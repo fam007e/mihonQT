@@ -7,6 +7,7 @@
 #include "../model/Manga.h"
 #include <QLocale>
 #include "../model/Category.h"
+#include "../util/Localization.h"
 #include <QHBoxLayout>
 #include <QFrame>
 #include <QIcon>
@@ -153,8 +154,8 @@ QString StatisticsView::relativeDate(long long epochSecs)
     if (secs < 3600) return tr("%1h ago").arg(secs / 3600);
     if (secs < 86400) return tr("%1d ago").arg(secs / 86400);
     if (secs < 86400LL * 30) return tr("%1w ago").arg(secs / (86400LL * 7));
-    // The day and month names come from the system's locale, not from a catalog.
-    return QLocale().toString(QDateTime::fromSecsSinceEpoch(epochSecs).date(), QLocale::ShortFormat);
+    // Past a month the date stands alone, in the language's own short form.
+    return Localization::formatDate(QDateTime::fromSecsSinceEpoch(epochSecs).date(), QLocale::ShortFormat);
 }
 
 void StatisticsView::refreshStats()
