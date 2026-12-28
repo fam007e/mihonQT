@@ -1,5 +1,6 @@
 #include <QApplication>
 #include <QCoreApplication>
+#include <QLoggingCategory>
 #include <QMessageBox>
 #include <QDebug>
 #include <QtGlobal>
@@ -26,6 +27,15 @@ int main(int argc, char *argv[])
 
     QApplication app(argc, argv);
     app.setApplicationName("MihonQT");
+
+    // Drawing a language whose words the interface font cannot shape, Qt
+    // names every other font it tries — dozens of lines per window on a
+    // desktop whose UI font is Latin-only, repeated for every size and
+    // weight in use, and none of it actionable from here: the fonts that
+    // can shape the language are already the ones Qt picks. Whoever wants
+    // the walk back can turn it on from the environment:
+    //   QT_LOGGING_RULES="qt.text.font.db.info=true"
+    QLoggingCategory::setFilterRules(QStringLiteral("qt.text.font.db.info=false"));
 
     // Before the first widget exists: a string is translated when it is set,
     // not when it is shown. Both translators must live as long as the app.
