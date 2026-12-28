@@ -13,6 +13,7 @@
 #include "tracking/MyAnimeListTracker.h"
 #include "tracking/MangaUpdatesTracker.h"
 #include <QDesktopServices>
+#include <QDateTime>
 #include <QFileDialog>
 #include <QInputDialog>
 #include <QFormLayout>
@@ -319,10 +320,17 @@ void SettingsView::createAppearancePage() {
 
   QLabel *dateLabel = new QLabel(tr("Date Format:"), this);
   m_dateFormatComboBox = new QComboBox(this);
-  m_dateFormatComboBox->addItem(tr("MMM d, hh:mm AP"), "MMM d, hh:mm AP");
-  m_dateFormatComboBox->addItem(tr("MM/dd/yy hh:mm AP"), "MM/dd/yy hh:mm AP");
-  m_dateFormatComboBox->addItem(tr("dd/MM/yy hh:mm AP"), "dd/MM/yy hh:mm AP");
-  m_dateFormatComboBox->addItem(tr("yyyy-MM-dd hh:mm"), "yyyy-MM-dd hh:mm");
+  // Each row shows an example of its format rather than the pattern that
+  // produces it: "AP" is code only a Qt date pattern reads, while
+  // "Dec 26, 03:04 PM" is what the reader will actually see. The pattern
+  // itself stays as the row's data — it is what the preference stores — and
+  // the example is written in the installed language, like every other date.
+  const QDateTime sample(QDate(2026, 12, 26), QTime(15, 4));
+  const char *const datePatterns[] = {"MMM d, hh:mm AP", "MM/dd/yy hh:mm AP",
+                                      "dd/MM/yy hh:mm AP", "yyyy-MM-dd hh:mm"};
+  for (const char *pattern : datePatterns)
+    m_dateFormatComboBox->addItem(Localization::formatDateTime(sample, QLatin1String(pattern)),
+                                  QLatin1String(pattern));
   const int dateIdx = m_dateFormatComboBox->findData(
       PreferenceManager::instance().value("display/dateFormat", "MMM d, hh:mm AP").toString());
   m_dateFormatComboBox->setCurrentIndex(dateIdx < 0 ? 0 : dateIdx);

@@ -1390,22 +1390,6 @@ No previous chapter</source>
         <translation>তারিখের বিন্যাস:</translation>
     </message>
     <message>
-        <source>MMM d, hh:mm AP</source>
-        <translation>MMM d, hh:mm AP</translation>
-    </message>
-    <message>
-        <source>MM/dd/yy hh:mm AP</source>
-        <translation>MM/dd/yy hh:mm AP</translation>
-    </message>
-    <message>
-        <source>dd/MM/yy hh:mm AP</source>
-        <translation>dd/MM/yy hh:mm AP</translation>
-    </message>
-    <message>
-        <source>yyyy-MM-dd hh:mm</source>
-        <translation>yyyy-MM-dd hh:mm</translation>
-    </message>
-    <message>
         <source>Relative Time</source>
         <translation>আপেক্ষিক সময়</translation>
     </message>
