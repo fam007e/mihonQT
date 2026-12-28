@@ -1,6 +1,7 @@
 #include "MangaDetailsView.h"
 #include "ThemeManager.h"
 #include "../util/CoverCache.h"
+#include "../util/Localization.h"
 #include "database/DatabaseManager.h"
 #include "database/MangaRepository.h"
 #include "database/ChapterRepository.h"
@@ -99,14 +100,16 @@ static QString relativeDate(long epochMs)
     if (epochMs <= 0) return QString();
     QDateTime dt = QDateTime::fromMSecsSinceEpoch(epochMs);
     qint64 secs = dt.secsTo(QDateTime::currentDateTime());
-    if (secs < 0) return dt.date().toString("MMM d, yyyy"); // future release
+    // Past a month the date stands alone, so its month is named in the
+    // language the ages above were translated into.
+    if (secs < 0) return Localization::formatDateTime(dt, QStringLiteral("MMM d, yyyy")); // future release
     if (secs < 60) return QCoreApplication::translate("MangaDetailsView", "now");
     if (secs < 3600) return QCoreApplication::translate("MangaDetailsView", "%1m").arg(secs / 60);
     if (secs < 86400)
         return QCoreApplication::translate("MangaDetailsView", "%1h").arg(secs / 3600);
     if (secs < 86400 * 30)
         return QCoreApplication::translate("MangaDetailsView", "%1d").arg(secs / 86400);
-    return dt.date().toString("MMM d, yyyy");
+    return Localization::formatDateTime(dt, QStringLiteral("MMM d, yyyy"));
 }
 
 // One chapter row, matching Mihon's MangaChapterListItem:

@@ -2,6 +2,7 @@
 #include "../source/ExtensionRepoManager.h"
 #include "ThemeManager.h"
 #include "UiUtils.h"
+#include "../util/Localization.h"
 #include <QAction>
 #include <QDebug>
 #include <QDir>
@@ -333,7 +334,7 @@ void ExtensionManagerView::updateHeader()
         text = tr("Available Extensions: updating…");
     } else {
         text = tr("%n extension(s) available · updated %1", "", m_entries.size())
-                   .arg(m_updatedAt.toString("hh:mm AP"));
+                   .arg(Localization::formatDateTime(m_updatedAt, QStringLiteral("hh:mm AP")));
         if (m_failedRepos > 0)
             text += " · " + tr("%n repository(ies) unreachable", "", m_failedRepos);
     }

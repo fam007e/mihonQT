@@ -6,6 +6,7 @@
 #include <QDateTime>
 #include "ThemeManager.h"
 #include "../config/PreferenceManager.h"
+#include "../util/Localization.h"
 
 class UiUtils
 {
@@ -42,8 +43,10 @@ public:
             if (ageSecs < 7 * 86400)
                 return QCoreApplication::translate("UiUtils", "%1 days ago").arg(ageSecs / 86400);
         }
-        return dt.toString(prefs.value("display/dateFormat",
-                                       QStringLiteral("MMM d, hh:mm AP")).toString());
+        // Not QDateTime::toString(): the pattern is the same, but the month's
+        // name has to be the language's the ages above were translated into.
+        return Localization::formatDateTime(
+            dt, prefs.value("display/dateFormat", QStringLiteral("MMM d, hh:mm AP")).toString());
     }
 
     static void setPlaceholderText(QListWidget *listWidget, const QString &text)

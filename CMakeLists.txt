@@ -331,6 +331,7 @@ if(BUILD_TESTS)
     add_mihon_test(test_extension_list tests/test_extension_list.cpp
         src/source/ExtensionIndex.cpp
         src/ui/ExtensionManagerView.cpp
+        src/util/Localization.cpp
         src/source/ExtensionRepoManager.cpp
         src/source/ExtensionManager.cpp
         src/network/NetworkAccessManager.cpp
@@ -341,6 +342,7 @@ if(BUILD_TESTS)
     )
     add_mihon_test(test_statistics_view tests/test_statistics_view.cpp
         src/ui/StatisticsView.cpp
+        src/util/Localization.cpp
         src/ui/ThemeManager.cpp
         src/config/PreferenceManager.cpp
         src/database/DatabaseManager.cpp

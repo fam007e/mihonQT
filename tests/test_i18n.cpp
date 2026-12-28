@@ -4,6 +4,8 @@
 // every placeholder kept.
 #include <QApplication>
 #include <QCoreApplication>
+#include <QDate>
+#include <QDateTime>
 #include <QDialogButtonBox>
 #include <QDir>
 #include <QFile>
@@ -41,6 +43,18 @@ QSet<QString> placeholders(const QString &text)
     for (const QRegularExpressionMatch &match : QRegularExpression(QStringLiteral("%[0-9]+")).globalMatch(text))
         found.insert(match.captured());
     return found;
+}
+
+// The digits of `text` written 0-9 — the same rule the date formatter applies
+// to the digits a locale writes.
+QString latinDigits(QString text)
+{
+    for (QChar &c : text) {
+        const int digit = c.digitValue();
+        if (digit >= 0 && c.unicode() > 0x7F)
+            c = QLatin1Char('0' + digit);
+    }
+    return text;
 }
 
 struct Problem
@@ -195,6 +209,30 @@ private slots:
         const QList<Localization::LanguageOption> rows =
             Localization::languageOptions(QLocale(QStringLiteral("bn_BD")), kCatalogs);
         QCOMPARE(rows.first().name, QStringLiteral("সিস্টেমের ভাষা (বাংলা)"));
+    }
+
+    // Dates are written in the installed language: the month's name belongs
+    // to the words around it, while the digits stay the ones the interface
+    // counts with.
+    void writesDatesInTheInstalledLanguage()
+    {
+        const QDateTime dt(QDate(2026, 12, 26), QTime(15, 4));
+
+        // Nothing installed: the desktop's way, untouched.
+        QCOMPARE(Localization::formatDateTime(dt, QStringLiteral("MMM d, yyyy")),
+                 dt.toString(QStringLiteral("MMM d, yyyy")));
+
+        Bengali bengali;
+        const QString written = Localization::formatDateTime(dt, QStringLiteral("MMM d, yyyy"));
+        // The month is Bengali — and exactly what a Bengali locale writes,
+        // with its digits put back to the Latin ones the interface counts with.
+        QVERIFY2(written.contains(QStringLiteral("ডিসে")), qPrintable(written));
+        QVERIFY2(!written.contains(QStringLiteral("Dec")), qPrintable(written));
+        QCOMPARE(written, latinDigits(QLocale(QStringLiteral("bn")).toString(dt, QStringLiteral("MMM d, yyyy"))));
+
+        // The language's own short form for a bare date.
+        QCOMPARE(Localization::formatDate(dt.date(), QLocale::ShortFormat),
+                 latinDigits(QLocale(QStringLiteral("bn")).toString(dt.date(), QLocale::ShortFormat)));
     }
 
     void translatesTheStandardButtons()
